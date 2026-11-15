@@ -66,10 +66,12 @@ Scale proposals (OCR dimensions / drawing ratio) — user confirms or enters a r
         ↓
 Deterministic geometry builder → derived walls, footprint, areas, issues
         ↓
-User reviews + edits rooms and openings in the editor
+User reviews the geometry, issues and scale in the workspace
         ↓
 Ready-for-3D gate (metric units, no errors) → Three.js dollhouse view
 ```
+
+> **Status note:** the interactive 2D editor (`PlanEditor.tsx`) is built but is **not yet mounted** in the workspace UI, so today review happens through the read-only Geometry tab and the stateless `/geometry/rebuild` and `PUT /geometry` endpoints. See [Known Limitations](#known-limitations).
 
 ---
 
@@ -92,6 +94,11 @@ Ready-for-3D gate (metric units, no errors) → Three.js dollhouse view
 | Uniform, human-readable error format | ✅ |
 | Processing report incl. an explicit "not attempted" list | ✅ |
 | Typed frontend API client mirroring the backend schema | ✅ |
+| Dashboard (create / list / delete projects) and a project workspace with Plan, Processing, Scale, Geometry and 3D tabs | ✅ |
+| Scale UI: apply a two-point reference, or accept a proposed / typed metres-per-pixel value | ✅ |
+| 3D dollhouse viewer (extruded walls split around openings, floor slabs, opening panels, orbit camera) — shown only once geometry is in metres | ✅ |
+| 2D plan editor component (SVG, zoom / pan, wall + opening tools, grid snap, undo / redo store) | ⚠️ built, not mounted in the UI |
+| Dollhouse view presets and Walls / Floors / Roof toggles | ⚠️ controls render but are not wired up |
 | Learned (ML) wall segmentation | ❌ optional future phase (`requirements-ai.txt`) |
 | Stairs, furniture, curved / diagonal walls, multi-storey in one image | ❌ not supported |
 
@@ -167,9 +174,9 @@ flowchart LR
 
 **Frontend**
 - React 19 + TypeScript + Vite
-- Tailwind CSS 4
+- Tailwind CSS 4 (`@tailwindcss/vite`)
 - Three.js with `@react-three/fiber` and `@react-three/drei` (3D view)
-- `react-router-dom` (routing) and `zustand` (state)
+- `react-router-dom` (routing) and `zustand` (app store + geometry editor store with 50-step undo / redo)
 - Vitest for tests
 
 **Backend**
@@ -233,11 +240,34 @@ Batisse/
 │   │   ├── api/
 │   │   │   ├── client.ts             # Typed fetch client for every backend endpoint
 │   │   │   └── types.ts              # Types mirroring the backend geometry schema
+│   │   ├── pages/
+│   │   │   ├── DashboardPage.tsx     # Project list + create form
+│   │   │   ├── ProjectWorkspacePage.tsx  # Plan / Processing / Scale / Geometry / 3D tabs
+│   │   │   └── NotFoundPage.tsx
+│   │   ├── components/
+│   │   │   ├── common/               # Button, Card, Badge, Input, ErrorBanner, EmptyState, LoadingSpinner
+│   │   │   ├── geometry/PlanEditor.tsx   # 2D SVG editor (not yet mounted in the workspace)
+│   │   │   └── layout/Layout.tsx     # Sidebar shell (not used by the current router)
+│   │   ├── three/
+│   │   │   ├── DollhouseViewer.tsx   # Canvas, lighting, orbit controls, view / layer panel
+│   │   │   ├── BuildingModel.tsx     # Geometry → walls, slabs, floors, opening meshes
+│   │   │   ├── CameraControls.tsx    # Standalone OrbitControls wrapper
+│   │   │   └── materials.ts          # Shared Three.js materials
+│   │   ├── store/
+│   │   │   ├── useAppStore.ts        # Projects, uploads, current geometry
+│   │   │   └── useGeometryEditor.ts  # Editable working copy, selection, undo / redo
+│   │   ├── hooks/                    # useProjects, useUploads, useProcessing, useGeometry
+│   │   ├── utils/
+│   │   │   ├── geometry.ts           # Polygon math, unit and axis conversion
+│   │   │   └── validation.ts         # Client-side geometry validation
+│   │   ├── __tests__/                # Vitest: API client + type constants (7 tests)
+│   │   ├── App.tsx                   # Routes: /, /projects/:projectId, 404
+│   │   ├── main.tsx
 │   │   └── index.css                 # Global styles
 │   ├── index.html                    # Vite HTML entry point
 │   ├── package.json                  # Node dependencies + scripts
 │   ├── tsconfig.json                 # TypeScript compiler config
-│   └── vite.config.ts                # Vite config — proxies /api/* to the backend
+│   └── vite.config.ts                # Vite config — proxies /api/* to http://127.0.0.1:8000
 │
 └── .gitignore
 ```
@@ -246,7 +276,7 @@ Batisse/
 
 ## Run Locally
 
-Both the frontend and backend must run simultaneously. The Vite dev server proxies all `/api/*` requests to the backend automatically (default `http://127.0.0.1:8000`) — no CORS config needed for local development.
+Both the frontend and backend must run simultaneously. The Vite dev server proxies all `/api/*` requests to the backend at `http://127.0.0.1:8000` — no CORS config needed for local development.
 
 **Step 1 — Clone**
 
@@ -293,7 +323,7 @@ npm run dev
 http://localhost:5173
 ```
 
-If your backend runs on a different port, point the proxy at it: `VITE_API_TARGET=http://127.0.0.1:9000 npm run dev`.
+If your backend runs on a different port, change the proxy `target` in `frontend/vite.config.ts` (it is currently hard-coded to `http://127.0.0.1:8000`; there is no environment-variable override).
 
 ---
 
@@ -331,10 +361,11 @@ pip install -r requirements-dev.txt
 # Backend (45 tests, no API keys or models needed)
 pytest
 
-# Frontend type-check and tests
+# Frontend type-check, tests and production build
 cd ../frontend
 npm run typecheck
-npm test
+npm test        # 7 tests (API client + type constants)
+npm run build   # tsc --noEmit && vite build
 ```
 
 The one test that reads labels from real rendered pixels is skipped automatically when the Tesseract binary is not installed.
@@ -345,22 +376,23 @@ The one test that reads labels from real rendered pixels is skipped automaticall
 
 | Problem | Fix |
 |---|---|
-| Frontend shows "Cannot reach the Plan2Reality backend" | Start the backend first, and check it is on port 8000 (or set `VITE_API_TARGET`) |
+| Frontend shows "Cannot reach the Plan2Reality backend" | Start the backend first, and check it is on port 8000 (or change the proxy target in `frontend/vite.config.ts`) |
 | `tesseract_available` is `false` in `/api/health` | Install the Tesseract binary. Image plans then get no OCR labels or scale proposals; PDFs with a text layer still work |
 | Upload rejected with `extension_mismatch` | The file's real content (JPG/PNG/PDF) differs from its extension — re-export it |
 | Upload rejected with `file_too_large` | Raise `PLAN2REALITY_MAX_UPLOAD_MB` (default 25) |
 | Password-protected PDF rejected | Remove the password and upload again |
-| `geometry_exists` (409) when processing | The project already has geometry — send `replace_existing: true` to run detection again |
+| `geometry_exists` (409) when processing | The project already has geometry — send `replace_existing: true` to run detection again. The workspace UI always sends `false`, so re-running detection currently needs the API (or a new project) |
 | "No reliable scale evidence was found" | Provide a scale reference: two points on the plan and the real length between them |
-| 3D is blocked (`ready_for_3d: false`) | Geometry is still in pixels (set a scale) or has `error` issues (fix overlaps / self-intersections) |
+| 3D is blocked (`ready_for_3d: false`) | Geometry is still in pixels (set a scale) or has `error` issues (fix overlaps / self-intersections). The 3D tab itself only checks for metric units; the header badge reflects the full backend check |
 | No rooms detected on a thin-outline plan | The classical detector needs solid / thick wall strokes. The report flags thin-outline plans as unreliable rather than guessing |
+| "New Project" button leads to a 404 page | Use the inline create form on the dashboard; the `/new` route the buttons point to does not exist |
 | Port 8000 already in use | `lsof -i :8000` to find the process, kill it, then restart |
 
 ---
 
 ## Environment Variables
 
-All variables are optional and have safe local defaults (`backend/app/config.py`).
+All variables are optional and have safe local defaults (`backend/app/config.py`). The backend variables keep the `PLAN2REALITY_` prefix.
 
 | Variable | Description |
 |---|---|
@@ -368,7 +400,6 @@ All variables are optional and have safe local defaults (`backend/app/config.py`
 | `PLAN2REALITY_DB` | SQLAlchemy database URL (default: `sqlite:///<data dir>/plan2reality.db`) |
 | `PLAN2REALITY_MAX_UPLOAD_MB` | Maximum upload size in MB (default: `25`) |
 | `PLAN2REALITY_CORS` | Comma-separated CORS allowlist (default: `http://localhost:5173,http://127.0.0.1:5173`) |
-| `VITE_API_TARGET` | Frontend dev only: backend URL the Vite proxy forwards `/api` to (default: `http://127.0.0.1:8000`) |
 
 ---
 
@@ -424,7 +455,11 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 - **One page = one floor.** Multi-storey plans are not split automatically.
 - **Confidence scores are heuristics,** not calibrated probabilities.
 - **OCR needs Tesseract** for image inputs; accuracy on photos and low-resolution scans can be poor.
-- **Frontend in this repo is partial.** The typed API client, schema types, build config and styles are present; the editor and 3D viewer UI components are not yet included.
+- **The 2D editor is not reachable yet.** `PlanEditor.tsx` and its undo / redo store exist, but nothing in the workspace imports the component. Editing today means calling `/geometry/rebuild` and `PUT /geometry` directly.
+- **Dollhouse controls are placeholders.** The Reset / Top / Dollhouse buttons have empty handlers, and the Walls / Floors / Roof checkboxes change local state that `BuildingModel` never reads. There is also no roof geometry.
+- **Workspace processing is fixed to the first upload, page 0.** There is no page picker in the UI, and re-running detection is blocked by the 409 above. The backend supports both.
+- **Dashboard navigation bug.** The "New Project" and "Create project" buttons navigate to `/new`, which has no route and renders the 404 page. The inline form creates projects correctly.
+- **Frontend test coverage is thin.** The 7 Vitest tests cover the API client and type constants only; the editor, viewer and pages are untested.
 - **Local only.** No Dockerfile, no authentication, no hosted deployment.
 
 ---
@@ -433,7 +468,7 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 
 | Feature | Why |
 |---|---|
-| Plan editor + 3D dollhouse UI | Complete the review-and-extrude loop in the browser |
+| Mount the plan editor and wire up the dollhouse controls | The editor and viewer exist; connecting them completes the review-and-extrude loop in the browser |
 | Learned wall segmentation (CubiCasa5K-style) | Handle thin-outline, curved and diagonal walls (`requirements-ai.txt` is already reserved) |
 | Measure PDF vector geometry directly | Exact walls and scale for CAD-exported PDFs instead of pixel measurement |
 | Multi-floor projects | Split multi-storey sheets and stack floors with real elevations |
