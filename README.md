@@ -460,7 +460,6 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 - **Workspace processing is fixed to the first upload, page 0.** There is no page picker in the UI, and re-running detection is blocked by the 409 above. The backend supports both.
 - **Dashboard navigation bug.** The "New Project" and "Create project" buttons navigate to `/new`, which has no route and renders the 404 page. The inline form creates projects correctly.
 - **Frontend test coverage is thin.** The 7 Vitest tests cover the API client and type constants only; the editor, viewer and pages are untested.
-- **Local only.** No Dockerfile, no authentication, no hosted deployment.
 
 ---
 
@@ -474,4 +473,3 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 | Multi-floor projects | Split multi-storey sheets and stack floors with real elevations |
 | Stairs, furniture and fixture detection | Richer, more realistic 3D models |
 | Export to glTF / OBJ | Use the model in other 3D and AR tools |
-| Docker + Postgres | Reproducible deployment and concurrent multi-user use |
