@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { api } from '../api/client'
-import type { UploadInfo } from '../api/types'
 import { useAppStore } from '../store/useAppStore'
 
 export function useUploads() {

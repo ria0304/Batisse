@@ -1,23 +1,23 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
-import { Card, CardBody, CardHeader, CardTitle } from '../components/common/Card'
+import { CardBody, CardHeader, CardTitle } from '../components/common/Card'
 import { EmptyState } from '../components/common/EmptyState'
 import { Input } from '../components/common/Input'
 import { ErrorBanner } from '../components/common/ErrorBanner'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
+import { Badge } from '../components/common/Badge'
 import { useProjects } from '../hooks/useProjects'
 import { useAppStore } from '../store/useAppStore'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
   const { projects } = useAppStore()
-  const { loadProjects, createProject, deleteProject } = useProjects()
+  const { createProject, deleteProject } = useProjects()
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,17 +90,11 @@ export default function DashboardPage() {
           <CardTitle className="text-lg">Your projects</CardTitle>
         </CardHeader>
         <CardBody className="p-0">
-          {loading ? (
-            <div className="p-8"><LoadingSpinner /></div>
-          ) : projects.length === 0 ? (
+          {projects.length === 0 ? (
             <EmptyState
               title="No projects yet"
               description="Create a project to upload a floor plan and begin reconstruction."
-              action={
-                <Button variant="ghost" onClick={() => navigate('/new')}>
-                  Create project
-                </Button>
-              }
+              action={<Button variant="ghost" onClick={() => navigate('/new')}>Create project</Button>}
             />
           ) : (
             <div className="divide-y divide-line">

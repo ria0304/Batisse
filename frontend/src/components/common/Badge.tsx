@@ -1,6 +1,7 @@
 interface BadgeProps {
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info'
   className?: string
+  children: React.ReactNode
 }
 
 export function Badge({ variant = 'default', className = '', children }: BadgeProps) {

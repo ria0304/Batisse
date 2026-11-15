@@ -21,9 +21,5 @@ export function useGeometry() {
     [setGeometry],
   )
 
-  const rebuildGeometry = useCallback(async (geometry: FloorPlanGeometry) => {
-    return api.putGeometry(0, geometry) // stateless rebuild endpoint differs; kept for type symmetry
-  }, [])
-
   return { fetchGeometry, saveGeometry }
 }

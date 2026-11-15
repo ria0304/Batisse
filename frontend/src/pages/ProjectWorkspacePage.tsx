@@ -14,17 +14,19 @@ import { EmptyState } from '../components/common/EmptyState'
 import type { FloorPlanGeometry, LengthUnit } from '../api/types'
 import { DollhouseViewer } from '../three/DollhouseViewer'
 
+type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'viewer'
+
 export default function ProjectWorkspacePage() {
   const { projectId } = useParams()
   const navigate = useNavigate()
   const id = Number(projectId)
   const { currentProject, uploads, geometry } = useAppStore()
-  const { selectProject, deleteProject, processUpload, setScaleReference, acceptScale } = useProjects()
+  const { selectProject, deleteProject, setScaleReference, acceptScale } = useProjects()
   const { listUploads, uploadPlan, deleteUpload, previewUrl } = useUploads()
-  const { latestReport } = useProcessing()
+  const { processUpload } = useProcessing()
 
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'plan' | 'processing' | 'scale' | 'geometry' | 'viewer'>('plan')
+  const [activeTab, setActiveTab] = useState<Tab>('plan')
   const [processing, setProcessing] = useState(false)
   const [report, setReport] = useState<any>(null)
   const [planRevision, setPlanRevision] = useState(0)
@@ -116,7 +118,7 @@ export default function ProjectWorkspacePage() {
             ].map((item) => (
               <button
                 key={item.key}
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => setActiveTab(item.key as Tab)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-sm text-sm transition-colors ${
                   activeTab === item.key
                     ? 'bg-accent text-white'

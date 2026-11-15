@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { api } from '../api/client'
 import type { ApiError } from '../api/client'
 import type { Project } from '../api/types'
+import type { FloorPlanGeometry } from '../api/types'
 import { useAppStore } from '../store/useAppStore'
 
 export function useProjects() {
@@ -32,19 +33,6 @@ export function useProjects() {
     [setCurrentProject, setUploads],
   )
 
-  const updateProject = useCallback(
-    async (id: number, patch: { name?: string; description?: string }) => {
-      const project = await api.getProject(id)
-      const updated = await api.createProject(project.name, project.description)
-      // PATCH not exposed in client; fall back to refresh via getProject
-      const refreshed = await api.getProject(id)
-      setCurrentProject(refreshed)
-      setProjects((prev) => prev.map((p) => (p.id === id ? refreshed : p)))
-      return refreshed
-    },
-    [],
-  )
-
   const deleteProject = useCallback(
     async (id: number) => {
       await api.deleteProject(id)
@@ -60,7 +48,7 @@ export function useProjects() {
   }, [setGeometry])
 
   const saveGeometry = useCallback(
-    async (id: number, geometry: import('../api/types').FloorPlanGeometry) => {
+    async (id: number, geometry: FloorPlanGeometry) => {
       const res = await api.putGeometry(id, geometry)
       setGeometry(res.geometry)
       return res
@@ -96,7 +84,6 @@ export function useProjects() {
     loadProjects,
     createProject,
     selectProject,
-    updateProject,
     deleteProject,
     fetchGeometry,
     saveGeometry,
