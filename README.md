@@ -71,7 +71,7 @@ User reviews the geometry, issues and scale in the workspace
 Ready-for-3D gate (metric units, no errors) → Three.js dollhouse view
 ```
 
-> **Status note:** the interactive 2D editor (`PlanEditor.tsx`) is built but is **not yet mounted** in the workspace UI, so today review happens through the read-only Geometry tab and the stateless `/geometry/rebuild` and `PUT /geometry` endpoints. See [Known Limitations](#known-limitations).
+> **Status note:** the interactive 2D editor (`PlanEditor.tsx`) is now mounted on the Geometry tab, but its working copy is never loaded from the processed geometry, so it currently shows "No geometry loaded". Until that is fixed, review and edits go through the stateless `/geometry/rebuild` and `PUT /geometry` endpoints. See [Known Limitations](#known-limitations).
 
 ---
 
@@ -96,9 +96,11 @@ Ready-for-3D gate (metric units, no errors) → Three.js dollhouse view
 | Typed frontend API client mirroring the backend schema | ✅ |
 | Dashboard (create / list / delete projects) and a project workspace with Plan, Processing, Scale, Geometry and 3D tabs | ✅ |
 | Scale UI: apply a two-point reference, or accept a proposed / typed metres-per-pixel value | ✅ |
-| 3D dollhouse viewer (extruded walls split around openings, floor slabs, opening panels, orbit camera) — shown only once geometry is in metres | ✅ |
-| 2D plan editor component (SVG, zoom / pan, wall + opening tools, grid snap, undo / redo store) | ⚠️ built, not mounted in the UI |
-| Dollhouse view presets and Walls / Floors / Roof toggles | ⚠️ controls render but are not wired up |
+| 3D dollhouse viewer (extruded walls split around openings, floor slabs, opening panels, orbit camera) — shown only once geometry is in metres | ⚠️ implemented, but the new selection code likely crashes it (see Known Limitations) |
+| 2D plan editor (SVG, zoom / pan, wall + opening tools, grid snap, undo / redo store) | ⚠️ mounted on the Geometry tab, but never loads geometry |
+| 2D ↔ 3D element selection through the shared editor store, with highlight in the 3D view | ⚠️ written, not working |
+| Dollhouse view presets and Walls / Floors / Roof toggles | ❌ controls render but do nothing, and the panel is now unclickable |
+| Brand gradient (logo, dashboard heading, create button, active workspace tab) | ✅ |
 | Learned (ML) wall segmentation | ❌ optional future phase (`requirements-ai.txt`) |
 | Stairs, furniture, curved / diagonal walls, multi-storey in one image | ❌ not supported |
 
@@ -246,11 +248,11 @@ Batisse/
 │   │   │   └── NotFoundPage.tsx
 │   │   ├── components/
 │   │   │   ├── common/               # Button, Card, Badge, Input, ErrorBanner, EmptyState, LoadingSpinner
-│   │   │   ├── geometry/PlanEditor.tsx   # 2D SVG editor (not yet mounted in the workspace)
+│   │   │   ├── geometry/PlanEditor.tsx   # 2D SVG editor (mounted on the Geometry tab; see limitations)
 │   │   │   └── layout/Layout.tsx     # Sidebar shell (not used by the current router)
 │   │   ├── three/
-│   │   │   ├── DollhouseViewer.tsx   # Canvas, lighting, orbit controls, view / layer panel
-│   │   │   ├── BuildingModel.tsx     # Geometry → walls, slabs, floors, opening meshes
+│   │   │   ├── DollhouseViewer.tsx   # Canvas, lighting, orbit controls, click-to-select, view / layer panel
+│   │   │   ├── BuildingModel.tsx     # Geometry → walls, slabs, floors, opening meshes, selection highlight
 │   │   │   ├── CameraControls.tsx    # Standalone OrbitControls wrapper
 │   │   │   └── materials.ts          # Shared Three.js materials
 │   │   ├── store/
@@ -263,12 +265,14 @@ Batisse/
 │   │   ├── __tests__/                # Vitest: API client + type constants (7 tests)
 │   │   ├── App.tsx                   # Routes: /, /projects/:projectId, 404
 │   │   ├── main.tsx
-│   │   └── index.css                 # Global styles
+│   │   └── index.css                 # Global styles + brand gradient utilities
 │   ├── index.html                    # Vite HTML entry point
 │   ├── package.json                  # Node dependencies + scripts
 │   ├── tsconfig.json                 # TypeScript compiler config
 │   └── vite.config.ts                # Vite config — proxies /api/* to http://127.0.0.1:8000
 │
+├── DEVLOG.md                         # Working log of what each session changed (some claims there are ahead of the code)
+├── package-lock.json                 # Empty stub at the repo root; the real lockfile is in frontend/
 └── .gitignore
 ```
 
@@ -385,6 +389,8 @@ The one test that reads labels from real rendered pixels is skipped automaticall
 | "No reliable scale evidence was found" | Provide a scale reference: two points on the plan and the real length between them |
 | 3D is blocked (`ready_for_3d: false`) | Geometry is still in pixels (set a scale) or has `error` issues (fix overlaps / self-intersections). The 3D tab itself only checks for metric units; the header badge reflects the full backend check |
 | No rooms detected on a thin-outline plan | The classical detector needs solid / thick wall strokes. The report flags thin-outline plans as unreliable rather than guessing |
+| 3D tab crashes or shows a blank error screen | `DollhouseViewer` calls `useThree()` outside `<Canvas>`, which React Three Fiber rejects. The hook must move into a component rendered inside the canvas |
+| Geometry tab says "No geometry loaded" after processing | The editor store is never filled from the processed geometry. Use the API endpoints until this is wired |
 | "New Project" button leads to a 404 page | Use the inline create form on the dashboard; the `/new` route the buttons point to does not exist |
 | Port 8000 already in use | `lsof -i :8000` to find the process, kill it, then restart |
 
@@ -455,11 +461,13 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 - **One page = one floor.** Multi-storey plans are not split automatically.
 - **Confidence scores are heuristics,** not calibrated probabilities.
 - **OCR needs Tesseract** for image inputs; accuracy on photos and low-resolution scans can be poor.
-- **The 2D editor is not reachable yet.** `PlanEditor.tsx` and its undo / redo store exist, but nothing in the workspace imports the component. Editing today means calling `/geometry/rebuild` and `PUT /geometry` directly.
-- **Dollhouse controls are placeholders.** The Reset / Top / Dollhouse buttons have empty handlers, and the Walls / Floors / Roof checkboxes change local state that `BuildingModel` never reads. There is also no roof geometry.
+- **The 2D editor mounts but stays empty.** `PlanEditor` reads its geometry from `useGeometryEditor`, and nothing ever copies the processed geometry from `useAppStore` into that store, so the editor shows "No geometry loaded". Its hooks are also declared after that early return, which breaks React's rules of hooks if the state ever changes. It is rendered twice on the Geometry tab (sidebar and main area).
+- **3D click-to-select is likely broken.** `DollhouseViewer` calls `useThree()` in the component that renders `<Canvas>`, outside the canvas. React Three Fiber throws "Hooks can only be used within the Canvas component" in that case, so opening the 3D tab probably fails. I confirmed the guard in the library source but have not run it in a browser.
+- **Dollhouse controls are placeholders.** The Reset / Top / Dollhouse buttons have empty handlers, the Walls / Floors / Roof checkboxes change local state that `BuildingModel` never reads, and the whole panel now has `pointer-events-none`, so it cannot be clicked at all. There is no roof geometry.
+- **No 2D validation panel yet.** `utils/validation.ts` exists but is not shown anywhere in the workspace.
 - **Workspace processing is fixed to the first upload, page 0.** There is no page picker in the UI, and re-running detection is blocked by the 409 above. The backend supports both.
 - **Dashboard navigation bug.** The "New Project" and "Create project" buttons navigate to `/new`, which has no route and renders the 404 page. The inline form creates projects correctly.
-- **Frontend test coverage is thin.** The 7 Vitest tests cover the API client and type constants only; the editor, viewer and pages are untested.
+- **Frontend test coverage is thin.** The 7 Vitest tests cover the API client and type constants only. Typecheck and `npm run build` pass, which is why the editor and viewer bugs above went unnoticed; the editor, viewer and pages are untested.
 
 ---
 
@@ -467,7 +475,8 @@ Geometry is capped at 500 rooms / 20,000 vertices.
 
 | Feature | Why |
 |---|---|
-| Mount the plan editor and wire up the dollhouse controls | The editor and viewer exist; connecting them completes the review-and-extrude loop in the browser |
+| Load the editor from processed geometry, fix the 3D hook, and wire up the dollhouse controls | The editor and viewer are written; making them work completes the review-and-extrude loop in the browser |
+| Validation panel in the workspace | The client-side rules already exist in `utils/validation.ts` |
 | Learned wall segmentation (CubiCasa5K-style) | Handle thin-outline, curved and diagonal walls (`requirements-ai.txt` is already reserved) |
 | Measure PDF vector geometry directly | Exact walls and scale for CAD-exported PDFs instead of pixel measurement |
 | Multi-floor projects | Split multi-storey sheets and stack floors with real elevations |
