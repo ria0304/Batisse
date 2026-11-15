@@ -16,6 +16,11 @@ import { useMemo } from 'react'
 import type { FloorPlanGeometry, Wall, Opening, Room } from '../api/types'
 import { wallMaterial, floorMaterial, openingMaterial, slabMaterial } from './materials'
 import { dist, wallNormal, normalize } from '../utils/geometry'
+import { type EditorState } from '../store/useGeometryEditor'
+
+type Selection = EditorState['selectedElement']
+
+const HIGHLIGHT_COLOR = 0x2c5f7c
 
 const EPS = 1e-4
 
@@ -173,7 +178,7 @@ function buildOpeningMesh(op: Opening, wall: Wall): THREE.Mesh | null {
   return mesh
 }
 
-export function BuildingModel({ geometry }: { geometry: FloorPlanGeometry }) {
+export function BuildingModel({ geometry, selectedElement }: { geometry: FloorPlanGeometry; selectedElement?: Selection }) {
   const group = useMemo(() => {
     const g = new THREE.Group()
     const floor = geometry.floors[0]
@@ -200,12 +205,19 @@ export function BuildingModel({ geometry }: { geometry: FloorPlanGeometry }) {
     // --- Room floors ---
     for (const room of floor.rooms) {
       const mesh = buildRoomFloor(room)
-      if (mesh) g.add(mesh)
+      if (!mesh) continue
+        if (selectedElement?.type === 'room' && room.id === selectedElement.id) {
+          mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.5 })
+        }
+        g.add(mesh)
     }
 
     // --- Walls (segmented for openings) ---
     for (const wall of floor.walls) {
       for (const mesh of buildWallMesh(wall, wallHeight, floor.openings)) {
+        if (selectedElement?.type === 'wall' && wall.id === selectedElement.id) {
+          mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.5 })
+        }
         g.add(mesh)
       }
     }
@@ -216,7 +228,11 @@ export function BuildingModel({ geometry }: { geometry: FloorPlanGeometry }) {
       const wall = floor.walls.find((w) => w.id === op.wall_id)
       if (!wall) continue
       const mesh = buildOpeningMesh(op, wall)
-      if (mesh) g.add(mesh)
+      if (!mesh) continue
+      if (selectedElement?.type === 'opening' && op.id === selectedElement.id) {
+        mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.8 })
+      }
+      g.add(mesh)
     }
 
     // --- Grid helper ---
@@ -227,7 +243,7 @@ export function BuildingModel({ geometry }: { geometry: FloorPlanGeometry }) {
     g.add(grid)
 
     return g
-  }, [geometry])
+  }, [geometry, selectedElement])
 
   return <primitive object={group} />
 }

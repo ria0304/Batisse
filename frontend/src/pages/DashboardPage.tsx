@@ -47,7 +47,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl text-ink tracking-tight">Projects</h1>
+          <h1 className="font-display font-bold text-2xl brand-gradient tracking-tight">Projects</h1>
           <p className="text-muted mt-1">Reconstruct floor plans into 3D models.</p>
         </div>
         <Button onClick={() => navigate('/new')} size="lg">
@@ -59,7 +59,7 @@ export default function DashboardPage() {
 
       <form onSubmit={handleCreate} className="rounded-sm border border-line bg-card p-5">
         <CardHeader className="mb-0">
-          <CardTitle className="text-lg">Create a new project</CardTitle>
+          <CardTitle className="text-lg brand-gradient">Create a new project</CardTitle>
         </CardHeader>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           <Input
@@ -78,9 +78,9 @@ export default function DashboardPage() {
           />
         </div>
         <div className="mt-5 flex items-center gap-3">
-          <Button type="submit" disabled={creating || !name.trim()}>
-            {creating ? 'Creating…' : 'Create project'}
-          </Button>
+        <Button type="submit" disabled={creating || !name.trim()} className="brand-gradient-bg text-white">
+          {creating ? 'Creating…' : 'Create project'}
+        </Button>
         </div>
       </form>
 

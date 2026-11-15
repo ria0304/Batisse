@@ -13,6 +13,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { EmptyState } from '../components/common/EmptyState'
 import type { FloorPlanGeometry, LengthUnit } from '../api/types'
 import { DollhouseViewer } from '../three/DollhouseViewer'
+import { PlanEditor } from '../components/geometry/PlanEditor'
 
 type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'viewer'
 
@@ -114,7 +115,7 @@ export default function ProjectWorkspacePage() {
                 onClick={() => setActiveTab(item.key as Tab)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-sm text-sm transition-colors ${
                   activeTab === item.key
-                    ? 'bg-accent text-white'
+                    ? 'brand-gradient-bg text-white'
                     : 'text-ink hover:bg-accent-soft/50'
                 }`}
               >
@@ -127,7 +128,7 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} />}
           {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
           {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
-          {activeTab === 'geometry' && <GeometryPanel geometry={geometry} />}
+          {activeTab === 'geometry' && <PlanEditor projectId={id} />}
           {activeTab === 'viewer' && <ViewerPanel geometry={geometry} />}
         </aside>
 
@@ -135,7 +136,7 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'plan' && <PlanView uploads={uploads} previewUrl={previewUrl} />}
           {activeTab === 'processing' && <ReportView report={report} />}
           {activeTab === 'scale' && <ScaleView geometry={geometry} />}
-          {activeTab === 'geometry' && <GeometryView geometry={geometry} />}
+          {activeTab === 'geometry' && <PlanEditor projectId={id} />}
           {activeTab === 'viewer' && <DollhouseView geometry={geometry} />}
         </main>
       </div>
@@ -447,65 +448,6 @@ function ScaleView({ geometry }: { geometry: FloorPlanGeometry | null }) {
       </Card>
     </div>
   )
-}
-
-function GeometryPanel({ geometry }: { geometry: FloorPlanGeometry | null }) {
-  if (!geometry) return <EmptyState title="No geometry" description="Process a plan first." />
-  const floor = geometry.floors[0]
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Rooms</CardTitle>
-        </CardHeader>
-        <CardBody className="p-4">
-          <div className="space-y-2">
-            {floor.rooms.map((r) => (
-              <div key={r.id} className="flex items-center justify-between px-3 py-2 rounded-sm border border-line bg-card/50 text-sm">
-                <span className="font-medium text-ink">{r.name}</span>
-                <div className="flex items-center gap-2">
-                  <Badge variant="info">{r.room_type}</Badge>
-                  <span className="text-xs text-muted num">{r.area?.toFixed(2)} {geometry.units}²</span>
-                </div>
-              </div>
-            ))}
-            {floor.rooms.length === 0 && <div className="text-xs text-muted italic">No rooms detected.</div>}
-          </div>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Walls &amp; openings</CardTitle>
-        </CardHeader>
-        <CardBody className="p-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-3 py-2 rounded-sm border border-line bg-card/50 text-sm">
-              <span className="font-medium text-ink">Walls</span>
-              <span className="text-xs text-muted num">{floor.walls.length}</span>
-            </div>
-            <div className="flex items-center justify-between px-3 py-2 rounded-sm border border-line bg-card/50 text-sm">
-              <span className="font-medium text-ink">Openings</span>
-              <span className="text-xs text-muted num">{floor.openings.length}</span>
-            </div>
-            {geometry.issues && geometry.issues.length > 0 && (
-              <div className="mt-3">
-                <h4 className="text-xs font-medium text-warn mb-1">Issues</h4>
-                <ul className="text-xs text-warn list-disc list-inside space-y-1">
-                  {geometry.issues.slice(0, 5).map((issue, i) => (
-                    <li key={i}>{issue.message}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </CardBody>
-      </Card>
-    </div>
-  )
-}
-
-function GeometryView({ geometry }: { geometry: FloorPlanGeometry | null }) {
-  return <GeometryPanel geometry={geometry} />
 }
 
 function PlanView({ uploads, previewUrl }: { uploads: any[]; previewUrl: (id: number, page: number) => string }) {

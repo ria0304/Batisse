@@ -14,6 +14,7 @@
   --color-danger-soft: #f6dfda;
   --color-ok: #3d7a4f;
   --color-ok-soft: #e0efe4;
+  --color-gradient: linear-gradient(to right, #6BB1AD, #A7BCBD, #EDECEB, #E5A9A9, #E6748E);
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -36,3 +37,13 @@ body {
   background-size: 24px 24px;
 }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.brand-gradient {
+  background: var(--color-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.brand-gradient-bg {
+  background: var(--color-gradient);
+}

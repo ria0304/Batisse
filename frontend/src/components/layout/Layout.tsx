@@ -14,7 +14,7 @@ export default function Layout() {
     <div className="flex h-screen">
       <aside className="flex-shrink-0 border-r border-line bg-card p-4 w-64 hidden md:block">
         <div className="flex items-center gap-2 mb-6">
-          <span className="font-display font-semibold tracking-tight text-ink text-sm">BÂTISSE</span>
+          <span className="font-display font-semibold tracking-tight brand-gradient text-sm">BÂTISSE</span>
           <span className="text-accent text-[10px] uppercase tracking-wider font-sans">architectural reconstruction</span>
         </div>
         <nav className="space-y-1">
