@@ -22,14 +22,13 @@ export default function ProjectWorkspacePage() {
   const id = Number(projectId)
   const { currentProject, uploads, geometry } = useAppStore()
   const { selectProject, deleteProject, setScaleReference, acceptScale } = useProjects()
-  const { listUploads, uploadPlan, deleteUpload, previewUrl } = useUploads()
+  const { uploadPlan, deleteUpload, previewUrl } = useUploads()
   const { processUpload } = useProcessing()
 
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('plan')
   const [processing, setProcessing] = useState(false)
   const [report, setReport] = useState<any>(null)
-  const [planRevision, setPlanRevision] = useState(0)
 
   useEffect(() => {
     selectProject(id).catch((err) => {
@@ -37,12 +36,6 @@ export default function ProjectWorkspacePage() {
       navigate('/')
     })
   }, [id, selectProject, navigate])
-
-  useEffect(() => {
-    if (geometry) {
-      setPlanRevision((r) => r + 1)
-    }
-  }, [geometry])
 
   const handleDeleteProject = async () => {
     if (!window.confirm('Delete this project? All uploads and geometry will be lost.')) return
@@ -131,11 +124,11 @@ export default function ProjectWorkspacePage() {
             ))}
           </nav>
 
-          {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} previewUrl={previewUrl} />}
+          {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} />}
           {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
           {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
           {activeTab === 'geometry' && <GeometryPanel geometry={geometry} />}
-          {activeTab === 'viewer' && <ViewerPanel geometry={geometry} planRevision={planRevision} />}
+          {activeTab === 'viewer' && <ViewerPanel geometry={geometry} />}
         </aside>
 
         <main className="flex-1 bg-paper p-8 overflow-y-auto">
@@ -143,14 +136,14 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'processing' && <ReportView report={report} />}
           {activeTab === 'scale' && <ScaleView geometry={geometry} />}
           {activeTab === 'geometry' && <GeometryView geometry={geometry} />}
-          {activeTab === 'viewer' && <DollhouseView geometry={geometry} planRevision={planRevision} />}
+          {activeTab === 'viewer' && <DollhouseView geometry={geometry} />}
         </main>
       </div>
     </div>
   )
 }
 
-function UploadPanel({ uploadPlan, uploads, deleteUpload, previewUrl }: { uploadPlan: (f: File) => void; uploads: any[]; deleteUpload: (id: number) => void; previewUrl: (id: number, page: number) => string }) {
+function UploadPanel({ uploadPlan, uploads, deleteUpload }: { uploadPlan: (f: File) => void; uploads: any[]; deleteUpload: (id: number) => void }) {
   const [file, setFile] = useState<File | null>(null)
   return (
     <div className="space-y-4">
@@ -530,7 +523,7 @@ function PlanView({ uploads, previewUrl }: { uploads: any[]; previewUrl: (id: nu
   )
 }
 
-function DollhouseView({ geometry, planRevision }: { geometry: FloorPlanGeometry | null; planRevision: number }) {
+function DollhouseView({ geometry }: { geometry: FloorPlanGeometry | null }) {
   if (!geometry) return <EmptyState title="No geometry" description="Process a plan first." />
   if (geometry.units !== 'm') {
     return (
@@ -541,13 +534,13 @@ function DollhouseView({ geometry, planRevision }: { geometry: FloorPlanGeometry
   }
   return (
     <div className="rounded-sm border border-line bg-card p-4 h-[600px]">
-      <DollhouseViewer geometry={geometry} planImageUrl={() => ''} planRevision={planRevision} />
+      <DollhouseViewer geometry={geometry} />
     </div>
   )
 }
 
-function ViewerPanel({ geometry, planRevision }: { geometry: FloorPlanGeometry | null; planRevision: number }) {
-  return <DollhouseView geometry={geometry} planRevision={planRevision} />
+function ViewerPanel({ geometry }: { geometry: FloorPlanGeometry | null }) {
+  return <DollhouseView geometry={geometry} />
 }
 
 function parsePair(s: string): [number, number] {

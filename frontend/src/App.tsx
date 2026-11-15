@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import DashboardPage from './pages/DashboardPage'
 import ProjectWorkspacePage from './pages/ProjectWorkspacePage'
 import NotFoundPage from './pages/NotFoundPage'

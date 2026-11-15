@@ -1,7 +1,5 @@
 import { useCallback } from 'react'
 import { api } from '../api/client'
-import type { ApiError } from '../api/client'
-import type { Project } from '../api/types'
 import type { FloorPlanGeometry } from '../api/types'
 import { useAppStore } from '../store/useAppStore'
 
@@ -89,6 +87,5 @@ export function useProjects() {
     saveGeometry,
     setScaleReference,
     acceptScale,
-    ApiError,
   }
 }
