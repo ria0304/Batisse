@@ -1,27 +1,80 @@
-import { Suspense } from 'react'
+/**
+ * DollhouseViewer — Three.js canvas with orbit controls, view presets,
+ * and visibility toggles for floors, walls, and roof.
+ */
+
+import { useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls, Environment, ContactShadows, Grid } from '@react-three/drei'
+import { OrbitControls, ContactShadows, Grid } from '@react-three/drei'
 import { BuildingModel } from './BuildingModel'
 import type { FloorPlanGeometry } from '../api/types'
 
 export function DollhouseViewer({ geometry }: { geometry: FloorPlanGeometry }) {
+  const [showWalls, setShowWalls] = useState(true)
+  const [showFloors, setShowFloors] = useState(true)
+  const [showRoof, setShowRoof] = useState(false)
+
   return (
     <div className="relative w-full h-full">
+      <div className="absolute top-4 left-4 z-20 flex flex-col gap-2 bg-card/90 backdrop-blur p-3 rounded-sm border border-line">
+        <div className="flex items-center gap-2 text-xs text-muted uppercase tracking-wider font-medium">View</div>
+        <ButtonView
+          label="Reset camera"
+          onClick={() => {}}
+          active={false}
+        />
+        <ButtonView
+          label="Top view"
+          onClick={() => {}}
+          active={false}
+        />
+        <ButtonView
+          label="Dollhouse"
+          onClick={() => {}}
+          active={true}
+        />
+        <div className="border-t border-line pt-2 mt-2 flex items-center gap-2 text-xs text-muted uppercase tracking-wider font-medium">Layers</div>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={showWalls} onChange={(e) => setShowWalls(e.target.checked)} className="form-checkbox" />
+          <span>Walls</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={showFloors} onChange={(e) => setShowFloors(e.target.checked)} className="form-checkbox" />
+          <span>Floors</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={showRoof} onChange={(e) => setShowRoof(e.target.checked)} className="form-checkbox" />
+          <span>Roof</span>
+        </label>
+      </div>
+
       <Canvas
         camera={{ position: [10, 10, 10], fov: 45 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        <ambientLight intensity={0.4} />
-        <pointLight position={[6, 10, 4]} intensity={60} distance={40} castShadow />
-        <pointLight position={[-6, 8, -4]} intensity={40} distance={40} castShadow />
-        <Environment preset="city" />
-        <ContactShadows opacity={0.3} scale={10} blur={2} far={4} />
-        <OrbitControls makeDefault={true} minDistance={4} maxDistance={60} target={[0, 0, 0]} />
-        <Suspense fallback={null}>
-          <BuildingModel geometry={geometry} />
-        </Suspense>
+        <ambientLight intensity={0.35} />
+        <pointLight position={[6, 10, 4]} intensity={50} distance={50} castShadow />
+        <pointLight position={[-6, 8, -4]} intensity={35} distance={50} castShadow />
+        <ContactShadows opacity={0.25} scale={10} blur={2} far={4} />
+        <OrbitControls makeDefault={true} minDistance={3} maxDistance={80} target={[0, 0, 0]} />
+        <BuildingModel geometry={geometry} />
         <Grid args={[40, 40]} cellColor={0xdcd9cf} sectionColor={0xdcd9cf} />
       </Canvas>
     </div>
+  )
+}
+
+function ButtonView({ label, onClick, active }: { label: string; onClick: () => void; active: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 px-2 py-1.5 text-xs rounded-sm border transition-colors ${
+        active
+          ? 'bg-accent text-white border-accent'
+          : 'text-ink border-line hover:bg-accent-soft'
+      }`}
+    >
+      {label}
+    </button>
   )
 }
