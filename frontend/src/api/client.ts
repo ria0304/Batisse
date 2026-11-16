@@ -59,4 +59,25 @@ export const api = {
     request<GeometryResponse>(`/projects/${id}/geometry/scale/reference`, json('POST', { p1, p2, length, unit })),
   scaleAccept: (id: number, meters_per_pixel: number, source: ScaleSource, confidence: number, note?: string) =>
     request<GeometryResponse>(`/projects/${id}/geometry/scale/accept`, json('POST', { meters_per_pixel, source, confidence, note })),
+  // Furniture assets
+  listFurnitureAssets: () => request<FurnitureAsset[]>('/furniture/assets'),
+  createFurnitureAsset: (body: Partial<FurnitureAsset>) => request<FurnitureAsset>('/furniture/assets', json('POST', body)),
+  getFurnitureAsset: (id: number) => request<FurnitureAsset>(`/furniture/assets/${id}`),
+  updateFurnitureAsset: (id: number, body: Partial<FurnitureAsset>) => request<FurnitureAsset>(`/furniture/assets/${id}`, json('PATCH', body)),
+  deleteFurnitureAsset: (id: number) => request<void>(`/furniture/assets/${id}`, { method: 'DELETE' }),
+  // Furniture instances
+  createFurnitureInstance: (body: Partial<FurnitureInstance>) => request<FurnitureInstance>('/furniture/instances', json('POST', body)),
+  listFurnitureInstances: (projectId: number) => request<FurnitureInstance[]>(`/projects/${projectId}/furniture/instances`),
+  getFurnitureInstance: (id: number) => request<FurnitureInstance>(`/furniture/instances/${id}`),
+  updateFurnitureInstance: (id: number, body: Partial<FurnitureInstance>) => request<FurnitureInstance>(`/furniture/instances/${id}`, json('PATCH', body)),
+  deleteFurnitureInstance: (id: number) => request<void>(`/furniture/instances/${id}`, { method: 'DELETE' }),
+  // Scene configurations
+  createSceneConfiguration: (body: { project_id: number; name: string; placements?: unknown[] }) =>
+    request<SceneConfiguration>('/scene-configurations', json('POST', body)),
+  listSceneConfigurations: (projectId: number) => request<SceneConfiguration[]>(`/projects/${projectId}/scene-configurations`),
+  getSceneConfiguration: (id: number) => request<SceneConfiguration>(`/scene-configurations/${id}`),
+  updateSceneConfiguration: (id: number, body: { name?: string; placements?: unknown[] }) =>
+    request<SceneConfiguration>(`/scene-configurations/${id}`, json('PATCH', body)),
+  duplicateSceneConfiguration: (id: number) => request<SceneConfiguration>(`/scene-configurations/${id}/duplicate`, json('POST', {})),
+  deleteSceneConfiguration: (id: number) => request<void>(`/scene-configurations/${id}`, { method: 'DELETE' }),
 }

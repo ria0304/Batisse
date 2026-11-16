@@ -4,6 +4,7 @@ import { useProjects } from '../hooks/useProjects'
 import { useUploads } from '../hooks/useUploads'
 import { useProcessing } from '../hooks/useProcessing'
 import { useAppStore } from '../store/useAppStore'
+import { useGeometryEditor } from '../store/useGeometryEditor'
 import { Button } from '../components/common/Button'
 import { Card, CardBody, CardHeader, CardTitle, CardFooter } from '../components/common/Card'
 import { Badge } from '../components/common/Badge'
@@ -14,14 +15,16 @@ import { EmptyState } from '../components/common/EmptyState'
 import type { FloorPlanGeometry, LengthUnit } from '../api/types'
 import { DollhouseViewer } from '../three/DollhouseViewer'
 import { PlanEditor } from '../components/geometry/PlanEditor'
+import { ValidationPanel } from '../components/geometry/ValidationPanel'
 
-type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'viewer'
+type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'validation' | 'viewer'
 
 export default function ProjectWorkspacePage() {
   const { projectId } = useParams()
   const navigate = useNavigate()
   const id = Number(projectId)
   const { currentProject, uploads, geometry } = useAppStore()
+  const { setSelection, getRoom, getWall, getOpening } = useGeometryEditor()
   const { selectProject, deleteProject, setScaleReference, acceptScale } = useProjects()
   const { uploadPlan, deleteUpload, previewUrl } = useUploads()
   const { processUpload } = useProcessing()
@@ -55,6 +58,14 @@ export default function ProjectWorkspacePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
     }
+  }
+
+  const handleSelectIssue = (issue: { ref?: string | null }) => {
+    const ref = issue.ref
+    if (!ref) return
+    if (getRoom(ref)) setSelection({ type: 'room', id: ref })
+    else if (getWall(ref)) setSelection({ type: 'wall', id: ref })
+    else if (getOpening(ref)) setSelection({ type: 'opening', id: ref })
   }
 
   const handleProcess = async () => {
@@ -108,6 +119,7 @@ export default function ProjectWorkspacePage() {
               { key: 'processing', label: 'Processing', icon: '⚙️' },
               { key: 'scale', label: 'Scale', icon: '📏' },
               { key: 'geometry', label: 'Geometry', icon: '🏛️' },
+              { key: 'validation', label: 'Validation', icon: '✅' },
               { key: 'viewer', label: '3D Dollhouse', icon: '🏠' },
             ].map((item) => (
               <button
@@ -128,7 +140,8 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} />}
           {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
           {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
-          {activeTab === 'geometry' && <PlanEditor projectId={id} />}
+          {activeTab === 'geometry' && <div className="text-xs text-muted italic">Use the main canvas to edit.</div>}
+          {activeTab === 'validation' && <ValidationPanel geometry={geometry} onSelectIssue={handleSelectIssue} />}
           {activeTab === 'viewer' && <ViewerPanel geometry={geometry} />}
         </aside>
 
@@ -137,6 +150,7 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'processing' && <ReportView report={report} />}
           {activeTab === 'scale' && <ScaleView geometry={geometry} />}
           {activeTab === 'geometry' && <PlanEditor projectId={id} />}
+          {activeTab === 'validation' && <ValidationView geometry={geometry} />}
           {activeTab === 'viewer' && <DollhouseView geometry={geometry} />}
         </main>
       </div>
@@ -488,4 +502,12 @@ function ViewerPanel({ geometry }: { geometry: FloorPlanGeometry | null }) {
 function parsePair(s: string): [number, number] {
   const parts = s.split(',').map(Number)
   return [Number.isFinite(parts[0]) ? parts[0] : 0, Number.isFinite(parts[1]) ? parts[1] : 0]
+}
+
+function ValidationView({ geometry }: { geometry: FloorPlanGeometry | null }) {
+  return (
+    <div className="max-w-2xl mx-auto">
+      <ValidationPanel geometry={geometry} />
+    </div>
+  )
 }

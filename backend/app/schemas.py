@@ -96,3 +96,143 @@ class ScaleAccept(BaseModel):
 
 class GeometryRebuildRequest(BaseModel):
     geometry: FloorPlanGeometry
+
+
+FurnitureCategory = Literal[
+    "sofa", "bed", "chair", "table", "wardrobe", "cabinet", "shelf", "desk", "dresser", "other",
+]
+FurnitureSource = Literal["single_photo", "multi_view", "retail_image", "imported_model", "manual"]
+FurnitureReconMethod = Literal["manual", "single_image", "multi_view", "imported"]
+
+
+class FurnitureAssetCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    category: FurnitureCategory = "other"
+    description: str = Field(default="", max_length=2000)
+    width: float = Field(default=0.0, ge=0)
+    height: float = Field(default=0.0, ge=0)
+    depth: float = Field(default=0.0, ge=0)
+    units: LengthUnit = "m"
+    source_type: FurnitureSource = "manual"
+    reconstruction_method: FurnitureReconMethod = "manual"
+    reconstruction_confidence: Optional[float] = Field(default=None, ge=0, le=1)
+
+
+class FurnitureAssetUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    category: Optional[FurnitureCategory] = None
+    description: Optional[str] = Field(default=None, max_length=2000)
+    width: Optional[float] = Field(default=None, ge=0)
+    height: Optional[float] = Field(default=None, ge=0)
+    depth: Optional[float] = Field(default=None, ge=0)
+    units: Optional[LengthUnit] = None
+    source_type: Optional[FurnitureSource] = None
+    reconstruction_method: Optional[FurnitureReconMethod] = None
+    reconstruction_confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    model_path: Optional[str] = None
+    materials: Optional[dict] = None
+    textures: Optional[dict] = None
+
+
+class FurnitureAssetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    category: str
+    description: str
+    image_refs: list[str] = Field(default_factory=list)
+    model_path: Optional[str] = None
+    width: float
+    height: float
+    depth: float
+    units: str
+    pivot_x: float
+    pivot_y: float
+    pivot_z: float
+    bbox_min_x: Optional[float] = None
+    bbox_min_y: Optional[float] = None
+    bbox_min_z: Optional[float] = None
+    bbox_max_x: Optional[float] = None
+    bbox_max_y: Optional[float] = None
+    bbox_max_z: Optional[float] = None
+    materials: dict = Field(default_factory=dict)
+    textures: dict = Field(default_factory=dict)
+    reconstruction_method: str
+    reconstruction_confidence: Optional[float] = None
+    source_type: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class FurnitureInstanceCreate(BaseModel):
+    asset_id: int
+    project_id: int
+    floor_id: str = "floor-0"
+    room_id: Optional[str] = None
+    pos_x: float = 0.0
+    pos_y: float = 0.0
+    pos_z: float = 0.0
+    rot_x: float = 0.0
+    rot_y: float = 0.0
+    rot_z: float = 0.0
+    scale_x: float = 1.0
+    scale_y: float = 1.0
+    scale_z: float = 1.0
+    material_overrides: Optional[dict] = None
+
+
+class FurnitureInstanceUpdate(BaseModel):
+    floor_id: Optional[str] = None
+    room_id: Optional[str] = None
+    pos_x: Optional[float] = None
+    pos_y: Optional[float] = None
+    pos_z: Optional[float] = None
+    rot_x: Optional[float] = None
+    rot_y: Optional[float] = None
+    rot_z: Optional[float] = None
+    scale_x: Optional[float] = None
+    scale_y: Optional[float] = None
+    scale_z: Optional[float] = None
+    material_overrides: Optional[dict] = None
+
+
+class FurnitureInstanceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    asset_id: int
+    project_id: int
+    floor_id: str
+    room_id: Optional[str] = None
+    pos_x: float
+    pos_y: float
+    pos_z: float
+    rot_x: float
+    rot_y: float
+    rot_z: float
+    scale_x: float
+    scale_y: float
+    scale_z: float
+    material_overrides: Optional[dict] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class SceneConfigurationCreate(BaseModel):
+    project_id: int
+    name: str = Field(min_length=1, max_length=120)
+    placements: list[dict] = Field(default_factory=list)
+
+
+class SceneConfigurationUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    placements: Optional[list[dict]] = None
+
+
+class SceneConfigurationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    project_id: int
+    name: str
+    placements: list[dict] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime

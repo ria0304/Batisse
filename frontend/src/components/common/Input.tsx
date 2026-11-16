@@ -1,3 +1,4 @@
+import { forwardRef } from 'react'
 import type { InputHTMLAttributes } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -5,11 +6,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
 }
 
-export function Input({ label, error, className = '', ...props }: InputProps) {
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ label, error, className = '', ...props }, ref) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && <label className="text-xs font-medium text-ink">{label}</label>}
       <input
+        ref={ref}
         className={[
           'block w-full rounded-sm border border-line bg-card px-3 py-2 text-sm text-ink',
           'focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent',
@@ -21,4 +23,4 @@ export function Input({ label, error, className = '', ...props }: InputProps) {
       {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   )
-}
+})

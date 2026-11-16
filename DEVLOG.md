@@ -83,3 +83,41 @@ Follow the roadmap: Stage A (foundation) → Stage B (2D editor) → ... We bega
 - Stage D: geometry validation panel (frontend validation already exists in `utils/validation.ts`; wire a validation panel into the workspace).
 - Stage H: furniture asset + instance schemas (backend models + API), furniture library, manual placement, independent instances.
 - Stage A foundation pieces still outstanding: furniture asset/instance/scene-configuration schemas, schema versioning/migration strategy, shared transformation utilities documentation.
+
+---
+
+## Known Limitations (from audit)
+
+### Architectural reconstruction
+- **Classical detector, not ML.** Works for plans with solid or thick, roughly axis-aligned walls. Thin double-line walls, curved walls and diagonal walls are not reliably supported; the report says so.
+- **Door/window detections are gap candidates.** Unverified, flagged `needs_review`, use default heights (2.1 m doors, 1.2 m windows, 0.9 m sill).
+- **Vertical dimensions are assumptions.** Wall height (default 2.7 m), door height, sill height and slab thickness are adjustable defaults, not read from the plan.
+- **Scale is never guessed.** Without OCR dimensions, a drawing ratio or a user reference, geometry stays in pixels and 3D is blocked. A drawing ratio assumes the PDF is at its intended print size.
+- **PDF vector geometry is not measured.** PDFs are rendered to an image and measured from pixels; the vector path count is reported but not used.
+- **Not interpreted:** stairs, furniture, fixtures and annotations.
+- **One page = one floor.** Multi-storey plans are not split automatically.
+- **Confidence scores are heuristics**, not calibrated probabilities.
+- **OCR needs Tesseract** for image inputs; accuracy on photos and low-resolution scans can be poor.
+
+### Frontend (editor/viewer)
+- **Editor mounts but stays empty.** `PlanEditor` reads geometry from `useGeometryEditor`, but nothing copies processed geometry from `useAppStore` into that store, so it shows "No geometry loaded". Its hooks are declared after an early return, which breaks React's rules of hooks if state changes.
+- **Rendered twice on the Geometry tab** (sidebar and main area).
+- **3D click-to-select likely broken.** `DollhouseViewer` calls `useThree()` in the component that renders `<Canvas>`, outside the canvas — R3F throws "Hooks can only be used within the Canvas component".
+- **Dollhouse controls are placeholders.** Reset/Top/Dollhouse buttons have empty handlers; Walls/Floors/Roof checkboxes change local state `BuildingModel` never reads; the panel has `pointer-events-none` so it cannot be clicked; no roof geometry.
+- **No 2D validation panel.** `utils/validation.ts` exists but is not shown anywhere in the workspace.
+- **Processing fixed to first upload, page 0.** No page picker in the UI; re-running detection is blocked by the 409 (backend supports both).
+- **Dashboard navigation bug.** "New Project"/"Create project" buttons navigate to `/new`, which has no route and renders the 404 page; the inline form works correctly.
+- **Frontend test coverage is thin.** The 7 Vitest tests cover the API client and type constants only; the editor, viewer and pages are untested.
+
+### Furniture
+- Furniture asset/instance/scene-configuration architecture not yet implemented (Stage H). No furniture library, placement UI, or collision/fit checking.
+
+## Future Scope (from audit)
+- Learned wall segmentation (CubiCasa5K-style) — handle thin-outline, curved and diagonal walls (`requirements-ai.txt` reserved).
+- Measure PDF vector geometry directly — exact walls/scale for CAD-exported PDFs.
+- Multi-floor projects — split multi-storey sheets and stack floors with real elevations.
+- Stairs, furniture and fixture detection.
+- Export to glTF/OBJ.
+- Docker + Postgres.
+- Retail furniture product try-on (architecture must support it, integrations not yet implemented).
+

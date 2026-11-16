@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { CardBody, CardHeader, CardTitle } from '../components/common/Card'
@@ -13,10 +13,12 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const { projects } = useAppStore()
   const { createProject, deleteProject } = useProjects()
-  const [creating, setCreating] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -32,6 +34,11 @@ export default function DashboardPage() {
     } finally {
       setCreating(false)
     }
+  }
+
+  const handleNewProject = () => {
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    nameInputRef.current?.focus()
   }
 
   const handleDelete = async (id: number) => {
@@ -50,14 +57,14 @@ export default function DashboardPage() {
           <h1 className="font-display font-bold text-2xl brand-gradient tracking-tight">Projects</h1>
           <p className="text-muted mt-1">Reconstruct floor plans into 3D models.</p>
         </div>
-        <Button onClick={() => navigate('/new')} size="lg">
+        <Button onClick={handleNewProject} size="lg" className="brand-gradient-bg text-white">
           New Project
         </Button>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-      <form onSubmit={handleCreate} className="rounded-sm border border-line bg-card p-5">
+      <form ref={formRef} onSubmit={handleCreate} className="rounded-sm border border-line bg-card p-5">
         <CardHeader className="mb-0">
           <CardTitle className="text-lg brand-gradient">Create a new project</CardTitle>
         </CardHeader>
@@ -68,6 +75,7 @@ export default function DashboardPage() {
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Haussmann apartment"
             disabled={creating}
+            ref={nameInputRef}
           />
           <Input
             label="Description (optional)"
@@ -93,7 +101,7 @@ export default function DashboardPage() {
             <EmptyState
               title="No projects yet"
               description="Create a project to upload a floor plan and begin reconstruction."
-              action={<Button variant="ghost" onClick={() => navigate('/new')}>Create project</Button>}
+              action={<Button variant="ghost" onClick={handleNewProject}>Create project</Button>}
             />
           ) : (
             <div className="divide-y divide-line">

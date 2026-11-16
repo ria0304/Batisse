@@ -38,22 +38,40 @@ interface SelectedElement {
 }
 
 export function PlanEditor({ projectId }: { projectId: number }) {
+  const { currentProject } = useAppStore()
+  const appGeometry = useAppStore((s) => s.geometry)
+  const { geometry, replaceGeometry, clearHistory } = useGeometryEditor()
+
+  useEffect(() => {
+    if (appGeometry && (!geometry || geometry !== appGeometry)) {
+      replaceGeometry(appGeometry)
+      clearHistory()
+    }
+  }, [appGeometry, geometry, replaceGeometry, clearHistory])
+
+  if (!geometry || !currentProject) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-muted">
+        No geometry loaded. Process a floor plan first.
+      </div>
+    )
+  }
+
+  return <PlanEditorInner projectId={projectId} />
+}
+
+function PlanEditorInner({ projectId }: { projectId: number }) {
   void projectId
   const { currentProject } = useAppStore()
   const { saveGeometry } = useProjects()
   const {
-    geometry, setGeometry, replaceGeometry, selectedElement, setSelection,
+    geometry, setGeometry, selectedElement, setSelection,
     clearSelection, dirty, markSaved, pushState, undo, redo,
-    canUndo, canRedo, clearHistory,
+    canUndo, canRedo,
   } = useGeometryEditor()
 
-  if (!geometry || !currentProject) {
-    return <div className="flex flex-col items-center justify-center h-full text-muted">
-      No geometry loaded. Process a floor plan first.
-    </div>
-  }
+  const floor: Floor = geometry!.floors[0]
 
-  const floor: Floor = geometry.floors[0]
   const [tool, setTool] = useState<Tool>('select')
   const [viewTransform, setViewTransform] = useState<{ sx: number; sy: number; tx: number; ty: number }>({
     sx: 1, sy: 1, tx: 0, ty: 0,
@@ -65,13 +83,6 @@ export function PlanEditor({ projectId }: { projectId: number }) {
   const [drawCurrent, setDrawCurrent] = useState<Pt | null>(null)
 
   const svgRef = useRef<SVGSVGElement>(null)
-
-  // Initialize geometry from backend if not yet in editor
-  useEffect(() => {
-    if (!geometry) return
-    replaceGeometry(geometry)
-    clearHistory()
-  }, [geometry, replaceGeometry, clearHistory])
 
   const toScreen = useCallback((p: Pt): [number, number] => {
     const { sx, sy, tx, ty } = viewTransform
@@ -176,7 +187,7 @@ export function PlanEditor({ projectId }: { projectId: number }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
-  const mpp = geometry.scale.meters_per_pixel ?? null
+  const mpp = geometry!.scale.meters_per_pixel ?? null
 
   const findElementAt = useCallback((pt: Pt): SelectedElement | null => {
     const tol = SNAP_THRESHOLD / Math.max(viewTransform.sx, 0.001)
@@ -269,7 +280,7 @@ export function PlanEditor({ projectId }: { projectId: number }) {
   const save = async () => {
     if (!geometry) return
     try {
-      await saveGeometry(currentProject.id, geometry)
+      await saveGeometry(currentProject!.id, geometry)
       markSaved()
     } catch (err) {
       console.error('Save failed', err)
@@ -406,7 +417,7 @@ export function PlanEditor({ projectId }: { projectId: number }) {
         <div className="w-64 border-l border-line bg-card p-4">
           <Inspector
             element={selectedElement}
-            geometry={geometry}
+            geometry={geometry!}
             onUpdateRoom={updateRoom}
             onUpdateWall={updateWall}
             onDelete={deleteSelected}

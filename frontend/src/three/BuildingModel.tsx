@@ -178,7 +178,7 @@ function buildOpeningMesh(op: Opening, wall: Wall): THREE.Mesh | null {
   return mesh
 }
 
-export function BuildingModel({ geometry, selectedElement }: { geometry: FloorPlanGeometry; selectedElement?: Selection }) {
+export function BuildingModel({ geometry, selectedElement, showWalls = true, showFloors = true }: { geometry: FloorPlanGeometry; selectedElement?: Selection; showWalls?: boolean; showFloors?: boolean }) {
   const group = useMemo(() => {
     const g = new THREE.Group()
     const floor = geometry.floors[0]
@@ -203,22 +203,26 @@ export function BuildingModel({ geometry, selectedElement }: { geometry: FloorPl
     }
 
     // --- Room floors ---
-    for (const room of floor.rooms) {
-      const mesh = buildRoomFloor(room)
-      if (!mesh) continue
+    if (showFloors) {
+      for (const room of floor.rooms) {
+        const mesh = buildRoomFloor(room)
+        if (!mesh) continue
         if (selectedElement?.type === 'room' && room.id === selectedElement.id) {
           mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.5 })
         }
         g.add(mesh)
+      }
     }
 
     // --- Walls (segmented for openings) ---
-    for (const wall of floor.walls) {
-      for (const mesh of buildWallMesh(wall, wallHeight, floor.openings)) {
-        if (selectedElement?.type === 'wall' && wall.id === selectedElement.id) {
-          mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.5 })
+    if (showWalls) {
+      for (const wall of floor.walls) {
+        for (const mesh of buildWallMesh(wall, wallHeight, floor.openings)) {
+          if (selectedElement?.type === 'wall' && wall.id === selectedElement.id) {
+            mesh.material = new THREE.MeshStandardMaterial({ color: HIGHLIGHT_COLOR, emissive: HIGHLIGHT_COLOR, emissiveIntensity: 0.5 })
+          }
+          g.add(mesh)
         }
-        g.add(mesh)
       }
     }
 
@@ -243,7 +247,7 @@ export function BuildingModel({ geometry, selectedElement }: { geometry: FloorPl
     g.add(grid)
 
     return g
-  }, [geometry, selectedElement])
+  }, [geometry, selectedElement, showWalls, showFloors])
 
   return <primitive object={group} />
 }

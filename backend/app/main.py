@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .database import init_db
 from .errors import install_error_handlers
-from .routers import geometry, processing, projects, uploads
+from .routers import furniture, geometry, processing, projects, uploads
 
 
 @asynccontextmanager
@@ -37,7 +37,7 @@ def create_app() -> FastAPI:
             "tesseract_available": shutil.which("tesseract") is not None,
         }
 
-    for r in (projects.router, uploads.router, processing.router, geometry.router):
+    for r in (projects.router, uploads.router, processing.router, geometry.router, furniture.router):
         app.include_router(r, prefix="/api")
     return app
 

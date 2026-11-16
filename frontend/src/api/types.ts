@@ -146,4 +146,59 @@ export interface ProcessResponse {
   geometry: FloorPlanGeometry
   report: ProcessingReport
 }
-export type LengthUnit = 'm' | 'cm' | 'mm' | 'ft' | 'in'
+export type FurnitureCategory =
+  | 'sofa' | 'bed' | 'chair' | 'table' | 'wardrobe' | 'cabinet' | 'shelf' | 'desk' | 'dresser' | 'other'
+export type FurnitureSource = 'single_photo' | 'multi_view' | 'retail_image' | 'imported_model' | 'manual'
+export type FurnitureReconMethod = 'manual' | 'single_image' | 'multi_view' | 'imported'
+
+export interface FurnitureAsset {
+  id: number
+  name: string
+  category: FurnitureCategory
+  description: string
+  image_refs: string[]
+  model_path: string | null
+  width: number
+  height: number
+  depth: number
+  units: string
+  pivot_x: number
+  pivot_y: number
+  pivot_z: number
+  bbox_min_x: number | null
+  bbox_min_y: number | null
+  bbox_min_z: number | null
+  bbox_max_x: number | null
+  bbox_max_y: number | null
+  bbox_max_z: number | null
+  materials: Record<string, unknown>
+  textures: Record<string, unknown>
+  reconstruction_method: string
+  reconstruction_confidence: number | null
+  source_type: FurnitureSource
+  created_at: string
+  updated_at: string
+}
+
+export interface FurnitureInstance {
+  id: number
+  asset_id: number
+  project_id: number
+  floor_id: string
+  room_id: string | null
+  pos_x: number; pos_y: number; pos_z: number
+  rot_x: number; rot_y: number; rot_z: number
+  scale_x: number; scale_y: number; scale_z: number
+  material_overrides: Record<string, unknown> | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SceneConfiguration {
+  id: number
+  project_id: number
+  name: string
+  placements: Record<string, unknown>[]
+  created_at: string
+  updated_at: string
+}
