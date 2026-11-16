@@ -25,6 +25,7 @@ export interface Room {
   source: Provenance
   confidence: number
   label_text?: string | null
+  color?: string | null
   area: number
   width: number
   depth: number
@@ -36,6 +37,7 @@ export interface Wall {
   thickness: number
   height: number
   exterior: boolean
+  color?: string | null
   room_ids: string[]
   source: Provenance
   confidence: number

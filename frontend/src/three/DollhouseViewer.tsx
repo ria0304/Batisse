@@ -8,8 +8,9 @@
 
 import { useState, useEffect } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, ContactShadows, Grid } from '@react-three/drei'
+import { OrbitControls, ContactShadows, Grid, PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { BuildingModel } from './BuildingModel'
 import { FurnitureLayer } from './FurnitureLayer'
 import type { FloorPlanGeometry } from '../api/types'
@@ -17,6 +18,36 @@ import { useGeometryEditor, type EditorState } from '../store/useGeometryEditor'
 import { useFurnitureStore } from '../store/useFurnitureStore'
 
 type Selection = EditorState['selectedElement']
+
+function ExportBridge({ onReady }: { onReady: (fn: () => void) => void }) {
+  const { scene } = useThree()
+  useEffect(() => {
+    const fn = () => {
+      const exporter = new GLTFExporter()
+      exporter.parse(
+        scene,
+        (result) => {
+          let blob: Blob
+          if (result instanceof ArrayBuffer) {
+            blob = new Blob([result], { type: 'model/gltf-binary' })
+          } else {
+            blob = new Blob([JSON.stringify(result)], { type: 'application/json' })
+          }
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = result instanceof ArrayBuffer ? 'batisse-export.glb' : 'batisse-export.gltf'
+          a.click()
+          URL.revokeObjectURL(url)
+        },
+        (err) => console.error('Export failed', err),
+        { binary: true },
+      )
+    }
+    onReady(fn)
+  }, [scene, onReady])
+  return null
+}
 
 function ScenePointer() {
   const { camera, scene, raycaster, gl } = useThree()
@@ -94,6 +125,8 @@ export function DollhouseViewer({
   const [showFloors, setShowFloors] = useState(true)
   const [showRoof, setShowRoof] = useState(false)
   const [viewMode, setViewMode] = useState<'perspective' | 'top'>('perspective')
+  const [walkMode, setWalkMode] = useState(false)
+  const [exportFn, setExportFn] = useState<(() => void) | null>(null)
   const { selectedElement } = useGeometryEditor()
 
   return (
@@ -121,6 +154,16 @@ export function DollhouseViewer({
             setViewMode('perspective')
           }}
         />
+        <CameraPresetButton
+          label={walkMode ? 'Exit walk' : 'Walk'}
+          active={walkMode}
+          onClick={() => setWalkMode((w) => !w)}
+        />
+        <CameraPresetButton
+          label="Export GLB"
+          active={false}
+          onClick={() => exportFn?.()}
+        />
         <div className="border-t border-line pt-2 mt-2 flex items-center gap-2 text-xs text-muted uppercase tracking-wider font-medium">Layers</div>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={showWalls} onChange={(e) => setShowWalls(e.target.checked)} className="form-checkbox" />
@@ -144,13 +187,18 @@ export function DollhouseViewer({
         <pointLight position={[6, 10, 4]} intensity={50} distance={50} castShadow />
         <pointLight position={[-6, 8, -4]} intensity={35} distance={50} castShadow />
         <ContactShadows opacity={0.25} scale={10} blur={2} far={4} />
-        <OrbitControls
-          makeDefault={true}
-          minDistance={3}
-          maxDistance={80}
-          target={[0, 0, 0]}
-        />
+        {walkMode ? (
+          <PointerLockControls />
+        ) : (
+          <OrbitControls
+            makeDefault={true}
+            minDistance={3}
+            maxDistance={80}
+            target={[0, 0, 0]}
+          />
+        )}
         <ScenePointer />
+        <ExportBridge onReady={setExportFn} />
         <BuildingModel geometry={geometry} selectedElement={selectedElement} showWalls={showWalls} showFloors={showFloors} />
         {showFurniture && <FurnitureLayer transformMode={furnitureTransformMode} onTransformEnd={onFurnitureTransformEnd ?? (() => {})} />}
         <Grid args={[40, 40]} cellColor={0xdcd9cf} sectionColor={0xdcd9cf} />

@@ -108,7 +108,7 @@ function buildWallMesh(wall: Wall, wallHeight: number, openings: Opening[]): THR
     // Map shape X,Y to 3D X,Z
     geo.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2))
 
-    const mesh = new THREE.Mesh(geo, wallMaterial())
+    const mesh = new THREE.Mesh(geo, wall.color ? new THREE.MeshStandardMaterial({ color: new THREE.Color(wall.color), roughness: 0.85, metalness: 0.05 }) : wallMaterial())
     mesh.castShadow = true
     mesh.receiveShadow = true
     // Store wall id for selection
@@ -129,11 +129,13 @@ function buildRoomFloor(room: Room): THREE.Mesh | null {
   shape.closePath()
 
   const geo = new THREE.ShapeGeometry(shape)
-  // Map shape X,Y to 3D X,Z (rotate 90 deg around X so Y -> Z)
   geo.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2))
-  geo.translate(0, 0.001, 0) // slight offset above slab
+  geo.translate(0, 0.001, 0)
 
-  const mesh = new THREE.Mesh(geo, floorMaterial())
+  const mat = room.color
+    ? new THREE.MeshStandardMaterial({ color: new THREE.Color(room.color), roughness: 0.9, metalness: 0.0 })
+    : floorMaterial()
+  const mesh = new THREE.Mesh(geo, mat)
   mesh.receiveShadow = true
   mesh.userData = { type: 'room', id: room.id }
   return mesh

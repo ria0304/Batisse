@@ -64,6 +64,7 @@ class Room(BaseModel):
     source: Provenance = "manual"
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     label_text: Optional[str] = None  # raw OCR text, if any
+    color: Optional[str] = None  # hex color override for floor surface
     # Derived
     area: float = 0.0  # in (plan units)^2
     width: float = 0.0  # bounding box, plan units
@@ -82,6 +83,7 @@ class Wall(BaseModel):
     thickness: float = Field(gt=0)  # plan units
     height: float = Field(gt=0)  # meters
     exterior: bool = False
+    color: Optional[str] = None  # hex color override
     room_ids: list[str] = Field(default_factory=list)
     source: Provenance = "derived"
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)

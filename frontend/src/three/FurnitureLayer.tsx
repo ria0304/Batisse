@@ -11,13 +11,14 @@ interface FurnitureMeshProps {
   position: [number, number, number]
   rotation: [number, number, number]
   scale: [number, number, number]
+  materialOverrides: Record<string, unknown> | null
   selected: boolean
   onSelect: (id: number) => void
   transformMode: 'translate' | 'rotate' | 'scale'
   onTransformEnd: (id: number, obj: THREE.Object3D) => void
 }
 
-function FurnitureMesh({ instanceId, url, position, rotation, scale, selected, onSelect, transformMode, onTransformEnd }: FurnitureMeshProps) {
+function FurnitureMesh({ instanceId, url, position, rotation, scale, materialOverrides, selected, onSelect, transformMode, onTransformEnd }: FurnitureMeshProps) {
   const gltf = useGLTF(url)
   const groupRef = useRef<THREE.Group>(null)
   const controlsRef = useRef<any>(null)
@@ -31,10 +32,22 @@ function FurnitureMesh({ instanceId, url, position, rotation, scale, selected, o
   }, [instanceId])
 
   useEffect(() => {
-    const controls = controlsRef.current as unknown as {
-      addEventListener: (type: string, cb: (e: { value: boolean }) => void) => void
-      removeEventListener: (type: string, cb: (e: { value: boolean }) => void) => void
-    } | null
+    const group = groupRef.current
+    if (!group) return
+    const color = materialOverrides?.color as string | undefined
+    if (color) {
+      group.traverse((child) => {
+        const mesh = child as THREE.Mesh
+        if (mesh.isMesh && mesh.material) {
+          const m = mesh.material as THREE.MeshStandardMaterial
+          if (m.color) m.color.set(color)
+        }
+      })
+    }
+  }, [materialOverrides])
+
+  useEffect(() => {
+    const controls = controlsRef.current
     if (!controls) return
     const handler = (e: { value: boolean }) => {
       if (!e.value && groupRef.current) {
@@ -54,7 +67,7 @@ function FurnitureMesh({ instanceId, url, position, rotation, scale, selected, o
       <primitive object={gltf.scene.clone()} />
       {selected && (
         <TransformControls
-          ref={controlsRef as React.Ref<any>}
+          ref={controlsRef}
           object={groupRef as React.RefObject<THREE.Object3D>}
           mode={transformMode}
           size={0.8}
@@ -89,6 +102,7 @@ export function FurnitureLayer({ transformMode, onTransformEnd }: FurnitureLayer
               position={[inst.pos_x, inst.pos_y, inst.pos_z]}
               rotation={[inst.rot_x, inst.rot_y, inst.rot_z]}
               scale={[inst.scale_x, inst.scale_y, inst.scale_z]}
+              materialOverrides={inst.material_overrides ?? null}
               selected={selectedId === inst.id}
               onSelect={selectInstance}
               transformMode={transformMode}

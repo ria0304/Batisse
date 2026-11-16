@@ -134,6 +134,19 @@ export function FurnitureControlsPanel({ projectId, geometry, transformMode, set
               <span>Y: {selectedInst.pos_y.toFixed(2)}</span>
               <span>Z: {selectedInst.pos_z.toFixed(2)}</span>
             </div>
+            <label className="flex items-center gap-2 text-xs">
+              Color override
+              <input
+                type="color"
+                value={(selectedInst.material_overrides?.color as string) ?? '#cccccc'}
+                onChange={(e) => {
+                  const patch = { material_overrides: { ...(selectedInst.material_overrides ?? {}), color: e.target.value } }
+                  furniture.updateInstanceLocal(selectedInst.id, patch)
+                  furniture.persistInstance(selectedInst.id, patch)
+                }}
+                className="w-8 h-6 border border-line rounded-sm"
+              />
+            </label>
             <div className="flex items-center gap-2 pt-2">
               <Button size="sm" variant="secondary" onClick={() => furniture.duplicateInstance(selectedInst.id)}>Duplicate</Button>
               <Button size="sm" variant="danger" onClick={() => furniture.deleteInstance(selectedInst.id)}>Delete</Button>
