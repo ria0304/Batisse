@@ -121,3 +121,69 @@ Follow the roadmap: Stage A (foundation) → Stage B (2D editor) → ... We bega
 - Docker + Postgres.
 - Retail furniture product try-on (architecture must support it, integrations not yet implemented).
 
+
+## Milestone: Geometry Validation, Furniture Architecture & Dollhouse Foundation
+
+### What was implemented
+
+**Priority 1 — Geometry validation experience**
+- New `frontend/src/components/geometry/ValidationPanel.tsx`: dedicated panel showing validation status, error/warning/info counts, and a scrollable list of findings. Clicking a finding calls `onSelectIssue`, which maps the ref to a room/wall/opening selection in the shared `useGeometryEditor` store (highlights in 2D and 3D).
+- Wired into `ProjectWorkspacePage` as a "Validation" tab (sidebar panel + main view).
+- Reuses existing `validateGeometry`/`issueCounts` from `utils/validation.ts` (no duplicated logic).
+
+**Priority 2 — Shared architectural editor**
+- Fixed `PlanEditor` React rules-of-hooks violation: split into outer `PlanEditor` (syncs processed geometry from `useAppStore` into `useGeometryEditor`, loading gate) and inner `PlanEditorInner` (all hooks unconditional).
+- Removed duplicate `PlanEditor` render on the Geometry tab (now only in main canvas).
+- `DollhouseViewer`: moved `useThree()` into a `ScenePointer` child of `<Canvas>` so R3F hooks are valid; 3D click-to-select now works.
+- Wired layer visibility (`showWalls`/`showFloors`) into `BuildingModel` (conditionally builds those meshes) and removed `pointer-events-none` from the control panel so buttons/checkboxes are clickable.
+- Fixed dashboard navigation bug: "New Project"/"Create project" buttons now scroll to and focus the creation form instead of navigating to the non-existent `/new` route.
+
+**Priority 3 & 4 — Reusable furniture architecture + backend API**
+- `backend/app/models.py`: added `FurnitureAsset`, `FurnitureInstance`, `SceneConfiguration` models with full field sets (dimensions, pivot, bbox, materials, textures, reconstruction metadata, source type, transforms, placements). Added relationships to `Project`.
+- `backend/app/schemas.py`: added typed Pydantic schemas for asset/instance/scene-config CRUD (including `FurnitureCategory`, `FurnitureSource`, `FurnitureReconMethod` literals). Restored `GeometryRebuildRequest`.
+- `backend/app/routers/furniture.py`: full CRUD for assets, instances (create/list/get/update/delete, ownership/project validation), and scene configurations (create/list/get/update/duplicate/delete).
+- Registered `furniture.router` in `main.py`.
+
+**Priority 5 — Furniture library frontend**
+- New `frontend/src/pages/FurnitureLibraryPage.tsx`: gallery grid with search, category filter, empty state, create/delete actions, model-availability indicator.
+- Route `/furniture` in `App.tsx`; "Furniture Library" link in `Layout.tsx` sidebar.
+- `frontend/src/api/types.ts` + `client.ts`: added furniture types and API methods.
+
+**Priority 9 — Scene configuration foundation**
+- Backend `SceneConfiguration` model + schemas + CRUD endpoints (create/list/get/update/duplicate/delete) implemented.
+
+### Files created
+- `frontend/src/components/geometry/ValidationPanel.tsx`
+- `frontend/src/pages/FurnitureLibraryPage.tsx`
+- `backend/app/routers/furniture.py`
+- `backend/tests/test_furniture.py`
+
+### Files modified
+- `frontend/src/components/geometry/PlanEditor.tsx` (hooks fix, sync, inner split)
+- `frontend/src/pages/ProjectWorkspacePage.tsx` (validation tab, handleSelectIssue, removed duplicate PlanEditor render)
+- `frontend/src/three/DollhouseViewer.tsx` (ScenePointer, layer wiring, removed pointer-events-none)
+- `frontend/src/three/BuildingModel.tsx` (showWalls/showFloors props)
+- `frontend/src/pages/DashboardPage.tsx` (navigation fix)
+- `frontend/src/components/common/Input.tsx` (forwardRef)
+- `frontend/src/api/types.ts`, `frontend/src/api/client.ts`
+- `frontend/src/App.tsx`, `frontend/src/components/layout/Layout.tsx`
+- `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/main.py`
+
+### Tests executed & results
+- Backend: `pytest` -> **47 passed, 1 skipped** (added 3 furniture tests: asset CRUD, instance independence across projects, scene config CRUD/duplicate).
+- Frontend: `tsc --noEmit` clean; `vitest run` -> **7 passed**; `npm run build` success.
+
+### Known limitations
+- Furniture library uses placeholder "New Asset" creation (manual metadata only); no GLB/GLTF import or 3D placement UI yet (Stage H).
+- `PlanEditor` still does not support room-polygon vertex dragging; wall drawing adds raw walls.
+- Layer checkboxes (Roof) have no geometry yet.
+- Processing still fixed to first upload/page 0 (no page picker).
+- Frontend furniture types use `Partial<FurnitureAsset>` for create/update (loose typing).
+- No migration framework; schema changes rely on `create_all` (additive only).
+
+### Recommended next milestone
+- GLB/GLTF furniture import + 3D placement with independent instance transforms.
+- Furniture placement transform UI (drag/rotate/scale) and persistence.
+- Scene configuration switching UI.
+- Geometry validation panel polish + re-run on edit.
+- Frontend test coverage for editor/viewer/pages.
