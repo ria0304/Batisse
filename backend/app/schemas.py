@@ -99,7 +99,8 @@ class GeometryRebuildRequest(BaseModel):
 
 
 FurnitureCategory = Literal[
-    "sofa", "bed", "chair", "table", "wardrobe", "cabinet", "shelf", "desk", "dresser", "other",
+    "sofa", "bed", "chair", "table", "wardrobe", "cabinet", "shelf", "desk", "dresser",
+    "lighting", "decor", "other",
 ]
 FurnitureSource = Literal["single_photo", "multi_view", "retail_image", "imported_model", "manual"]
 FurnitureReconMethod = Literal["manual", "single_image", "multi_view", "imported"]
@@ -116,6 +117,7 @@ class FurnitureAssetCreate(BaseModel):
     source_type: FurnitureSource = "manual"
     reconstruction_method: FurnitureReconMethod = "manual"
     reconstruction_confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    dimensions_confirmed: bool = False
 
 
 class FurnitureAssetUpdate(BaseModel):
@@ -129,6 +131,7 @@ class FurnitureAssetUpdate(BaseModel):
     source_type: Optional[FurnitureSource] = None
     reconstruction_method: Optional[FurnitureReconMethod] = None
     reconstruction_confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    dimensions_confirmed: Optional[bool] = None
     model_path: Optional[str] = None
     materials: Optional[dict] = None
     textures: Optional[dict] = None
@@ -159,6 +162,7 @@ class FurnitureAssetOut(BaseModel):
     textures: dict = Field(default_factory=dict)
     reconstruction_method: str
     reconstruction_confidence: Optional[float] = None
+    dimensions_confirmed: bool = False
     source_type: str
     created_at: datetime
     updated_at: datetime

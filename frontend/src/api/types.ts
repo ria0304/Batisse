@@ -147,7 +147,8 @@ export interface ProcessResponse {
   report: ProcessingReport
 }
 export type FurnitureCategory =
-  | 'sofa' | 'bed' | 'chair' | 'table' | 'wardrobe' | 'cabinet' | 'shelf' | 'desk' | 'dresser' | 'other'
+  | 'sofa' | 'bed' | 'chair' | 'table' | 'wardrobe' | 'cabinet' | 'shelf' | 'desk' | 'dresser'
+  | 'lighting' | 'decor' | 'other'
 export type FurnitureSource = 'single_photo' | 'multi_view' | 'retail_image' | 'imported_model' | 'manual'
 export type FurnitureReconMethod = 'manual' | 'single_image' | 'multi_view' | 'imported'
 
@@ -175,6 +176,7 @@ export interface FurnitureAsset {
   textures: Record<string, unknown>
   reconstruction_method: string
   reconstruction_confidence: number | null
+  dimensions_confirmed: boolean
   source_type: FurnitureSource
   created_at: string
   updated_at: string

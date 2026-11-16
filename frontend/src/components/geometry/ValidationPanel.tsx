@@ -6,12 +6,17 @@ import { Badge } from '../common/Badge'
 
 interface ValidationPanelProps {
   geometry: FloorPlanGeometry | null
+  furnitureIssues?: Issue[]
   onSelectIssue?: (issue: Issue) => void
+  onSelectFurniture?: (id: number) => void
   selectedIssueCode?: string | null
 }
 
-export function ValidationPanel({ geometry, onSelectIssue, selectedIssueCode }: ValidationPanelProps) {
-  const issues = useMemo(() => (geometry ? validateGeometry(geometry) : []), [geometry])
+export function ValidationPanel({ geometry, furnitureIssues, onSelectIssue, onSelectFurniture, selectedIssueCode }: ValidationPanelProps) {
+  const issues = useMemo(() => {
+    const base = geometry ? validateGeometry(geometry) : []
+    return furnitureIssues ? [...base, ...furnitureIssues] : base
+  }, [geometry, furnitureIssues])
   const counts = useMemo(() => issueCounts(issues), [issues])
 
   if (!geometry) {
@@ -51,7 +56,13 @@ export function ValidationPanel({ geometry, onSelectIssue, selectedIssueCode }: 
             {issues.map((issue, i) => (
               <li
                 key={i}
-                onClick={() => onSelectIssue?.(issue)}
+                onClick={() => {
+                  if (issue.ref && /^\d+$/.test(issue.ref)) {
+                    onSelectFurniture?.(Number(issue.ref))
+                  } else {
+                    onSelectIssue?.(issue)
+                  }
+                }}
                 className={`rounded-sm border p-2 text-xs cursor-pointer transition-colors ${
                   selectedIssueCode === issue.code && issue.ref
                     ? 'border-accent bg-accent-soft'

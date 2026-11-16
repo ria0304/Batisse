@@ -88,6 +88,7 @@ class FurnitureAsset(Base):
     textures: Mapped[str] = mapped_column(Text, default="{}")
     reconstruction_method: Mapped[str] = mapped_column(String(40), default="manual")
     reconstruction_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    dimensions_confirmed: Mapped[bool] = mapped_column(default=False)
     source_type: Mapped[str] = mapped_column(String(40), default="manual")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

@@ -1,4 +1,4 @@
-"""Plan2Reality API entrypoint. Run: ``uvicorn app.main:app --reload``."""
+"""Bâtisse API entrypoint. Run: ``uvicorn app.main:app --reload``."""
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
@@ -20,7 +20,7 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Plan2Reality API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Bâtisse API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"],
     )

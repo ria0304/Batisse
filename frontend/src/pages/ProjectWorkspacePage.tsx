@@ -5,6 +5,8 @@ import { useUploads } from '../hooks/useUploads'
 import { useProcessing } from '../hooks/useProcessing'
 import { useAppStore } from '../store/useAppStore'
 import { useGeometryEditor } from '../store/useGeometryEditor'
+import { useFurnitureStore } from '../store/useFurnitureStore'
+import { validateFurniture } from '../utils/furnitureValidation'
 import { Button } from '../components/common/Button'
 import { Card, CardBody, CardHeader, CardTitle, CardFooter } from '../components/common/Card'
 import { Badge } from '../components/common/Badge'
@@ -14,10 +16,12 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { EmptyState } from '../components/common/EmptyState'
 import type { FloorPlanGeometry, LengthUnit } from '../api/types'
 import { DollhouseViewer } from '../three/DollhouseViewer'
+import * as THREE from 'three'
 import { PlanEditor } from '../components/geometry/PlanEditor'
 import { ValidationPanel } from '../components/geometry/ValidationPanel'
+import { FurnitureControlsPanel } from '../components/furniture/FurnitureControlsPanel'
 
-type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'validation' | 'viewer'
+type Tab = 'plan' | 'processing' | 'scale' | 'geometry' | 'validation' | 'furniture' | 'viewer'
 
 export default function ProjectWorkspacePage() {
   const { projectId } = useParams()
@@ -25,6 +29,13 @@ export default function ProjectWorkspacePage() {
   const id = Number(projectId)
   const { currentProject, uploads, geometry } = useAppStore()
   const { setSelection, getRoom, getWall, getOpening } = useGeometryEditor()
+  const furniture = useFurnitureStore()
+  const [transformMode, setTransformMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
+  const [snap, setSnap] = useState(false)
+
+  const furnitureIssues = geometry
+    ? validateFurniture({ instances: furniture.instances, assets: furniture.assets, geometry })
+    : []
   const { selectProject, deleteProject, setScaleReference, acceptScale } = useProjects()
   const { uploadPlan, deleteUpload, previewUrl } = useUploads()
   const { processUpload } = useProcessing()
@@ -39,6 +50,8 @@ export default function ProjectWorkspacePage() {
       setError(err instanceof Error ? err.message : 'Failed to load project.')
       navigate('/')
     })
+    useFurnitureStore.getState().loadForProject(id)
+    useFurnitureStore.getState().loadScenes(id)
   }, [id, selectProject, navigate])
 
   const handleDeleteProject = async () => {
@@ -58,6 +71,22 @@ export default function ProjectWorkspacePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
     }
+  }
+
+  const handleFurnitureTransformEnd = (id: number, obj: THREE.Object3D) => {
+    const patch = {
+      pos_x: obj.position.x,
+      pos_y: obj.position.y,
+      pos_z: obj.position.z,
+      rot_x: obj.rotation.x,
+      rot_y: obj.rotation.y,
+      rot_z: obj.rotation.z,
+      scale_x: obj.scale.x,
+      scale_y: obj.scale.y,
+      scale_z: obj.scale.z,
+    }
+    furniture.updateInstanceLocal(id, patch)
+    furniture.persistInstance(id, patch)
   }
 
   const handleSelectIssue = (issue: { ref?: string | null }) => {
@@ -94,7 +123,7 @@ export default function ProjectWorkspacePage() {
             ← Back to dashboard
           </Button>
           <div>
-            <h1 className="font-display font-semibold text-ink">{currentProject.name}</h1>
+            <h1 className="font-display font-semibold brand-gradient text-ink">{currentProject.name}</h1>
             <p className="text-xs text-muted">
               {currentProject.upload_count} uploads &middot; {currentProject.room_count} rooms &middot;
               {currentProject.units ? currentProject.units.toUpperCase() : 'px'} units
@@ -120,6 +149,7 @@ export default function ProjectWorkspacePage() {
               { key: 'scale', label: 'Scale', icon: '📏' },
               { key: 'geometry', label: 'Geometry', icon: '🏛️' },
               { key: 'validation', label: 'Validation', icon: '✅' },
+              { key: 'furniture', label: 'Furniture', icon: '🛋️' },
               { key: 'viewer', label: '3D Dollhouse', icon: '🏠' },
             ].map((item) => (
               <button
@@ -141,7 +171,8 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
           {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
           {activeTab === 'geometry' && <div className="text-xs text-muted italic">Use the main canvas to edit.</div>}
-          {activeTab === 'validation' && <ValidationPanel geometry={geometry} onSelectIssue={handleSelectIssue} />}
+          {activeTab === 'validation' && <ValidationPanel geometry={geometry} furnitureIssues={furnitureIssues} onSelectIssue={handleSelectIssue} onSelectFurniture={furniture.selectInstance} />}
+          {activeTab === 'furniture' && <FurnitureControlsPanel projectId={id} geometry={geometry} transformMode={transformMode} setTransformMode={setTransformMode} snap={snap} setSnap={setSnap} />}
           {activeTab === 'viewer' && <ViewerPanel geometry={geometry} />}
         </aside>
 
@@ -151,7 +182,8 @@ export default function ProjectWorkspacePage() {
           {activeTab === 'scale' && <ScaleView geometry={geometry} />}
           {activeTab === 'geometry' && <PlanEditor projectId={id} />}
           {activeTab === 'validation' && <ValidationView geometry={geometry} />}
-          {activeTab === 'viewer' && <DollhouseView geometry={geometry} />}
+{activeTab === 'furniture' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
+{activeTab === 'viewer' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
         </main>
       </div>
     </div>
@@ -479,7 +511,15 @@ function PlanView({ uploads, previewUrl }: { uploads: any[]; previewUrl: (id: nu
   )
 }
 
-function DollhouseView({ geometry }: { geometry: FloorPlanGeometry | null }) {
+function DollhouseView({
+  geometry,
+  transformMode,
+  onTransformEnd,
+}: {
+  geometry: FloorPlanGeometry | null
+  transformMode: 'translate' | 'rotate' | 'scale'
+  onTransformEnd: (id: number, obj: THREE.Object3D) => void
+}) {
   if (!geometry) return <EmptyState title="No geometry" description="Process a plan first." />
   if (geometry.units !== 'm') {
     return (
@@ -490,13 +530,17 @@ function DollhouseView({ geometry }: { geometry: FloorPlanGeometry | null }) {
   }
   return (
     <div className="rounded-sm border border-line bg-card p-4 h-[600px]">
-      <DollhouseViewer geometry={geometry} />
+      <DollhouseViewer
+        geometry={geometry}
+        furnitureTransformMode={transformMode}
+        onFurnitureTransformEnd={onTransformEnd}
+      />
     </div>
   )
 }
 
 function ViewerPanel({ geometry }: { geometry: FloorPlanGeometry | null }) {
-  return <DollhouseView geometry={geometry} />
+  return <DollhouseView geometry={geometry} transformMode="translate" onTransformEnd={() => {}} />
 }
 
 function parsePair(s: string): [number, number] {

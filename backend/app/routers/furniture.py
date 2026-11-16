@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import json
+import shutil
+import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..database import get_db
 from ..errors import ApiError
 from ..models import FurnitureAsset, FurnitureInstance, Project, SceneConfiguration
@@ -31,6 +36,7 @@ def _asset_out(a: FurnitureAsset) -> FurnitureAssetOut:
         textures=json.loads(a.textures or "{}"),
         reconstruction_method=a.reconstruction_method,
         reconstruction_confidence=a.reconstruction_confidence,
+        dimensions_confirmed=a.dimensions_confirmed,
         source_type=a.source_type, created_at=a.created_at, updated_at=a.updated_at,
     )
 
@@ -52,6 +58,120 @@ def _scene_out(s: SceneConfiguration) -> SceneConfigurationOut:
         placements=json.loads(s.placements_json or "[]"),
         created_at=s.created_at, updated_at=s.updated_at,
     )
+
+
+# ---- Model import & serving ----
+
+ALLOWED_MODEL_EXT = {".glb", ".gltf"}
+MODEL_MEDIA = {".glb": "model/gltf-binary", ".gltf": "model/gltf+json"}
+
+
+def _asset_dir(asset_id: int) -> Path:
+    return config.ASSET_DIR / str(asset_id)
+
+
+def _is_self_contained_gltf(path: Path) -> bool:
+    """Reject .gltf files that reference external buffers/images."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    # Walk top-level buffers/images for uri fields pointing to non-data URIs.
+    for key in ("buffers", "images"):
+        for item in data.get(key, []) or []:
+            uri = item.get("uri") if isinstance(item, dict) else None
+            if isinstance(uri, str) and not uri.startswith("data:"):
+                return False
+    return True
+
+
+@router.post("/furniture/assets/import", response_model=FurnitureAssetOut, status_code=201)
+async def import_asset(
+    file: UploadFile = File(...),
+    name: str | None = Form(default=None),
+    category: str = Form(default="other"),
+    db: Session = Depends(get_db),
+):
+    original = Path(file.filename or "").name
+    ext = Path(original).suffix.lower()
+    if ext not in ALLOWED_MODEL_EXT:
+        raise ApiError(415, "unsupported_type", f"Unsupported model type '{ext or 'unknown'}'. Upload a .glb or .gltf file.")
+
+    dest_dir_tmp = config.ASSET_DIR / "_incoming"
+    dest_dir_tmp.mkdir(parents=True, exist_ok=True)
+    stored = f"{uuid.uuid4().hex}{ext}"
+    dest = dest_dir_tmp / stored
+    size = 0
+    head = b""
+    try:
+        with dest.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                if not head:
+                    head = chunk[:16]
+                size += len(chunk)
+                if size > config.MAX_UPLOAD_BYTES:
+                    raise ApiError(413, "file_too_large", f"File exceeds the {config.MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.")
+                out.write(chunk)
+        if size == 0:
+            raise ApiError(422, "empty_file", "The uploaded file is empty.")
+        # GLB magic check
+        if ext == ".glb":
+            if not head.startswith(b"glTF"):
+                raise ApiError(415, "invalid_model", "The file is not a valid GLB (missing glTF header).")
+        else:
+            # .gltf must be JSON
+            try:
+                json.loads(dest.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                raise ApiError(415, "invalid_model", "The .gltf file is not valid JSON.")
+            if not _is_self_contained_gltf(dest):
+                raise ApiError(422, "external_dependencies",
+                              "This .gltf references external buffers or images. Export a self-contained .glb or embed all resources as data URIs.")
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
+
+    asset_name = (name or Path(original).stem or "Imported furniture").strip() or "Imported furniture"
+    if category not in {
+        "sofa", "bed", "chair", "table", "wardrobe", "cabinet", "shelf", "desk", "dresser",
+        "lighting", "decor", "other",
+    }:
+        category = "other"
+
+    asset = FurnitureAsset(
+        name=asset_name, category=category, description="",
+        source_type="imported_model", reconstruction_method="imported",
+        reconstruction_confidence=None, dimensions_confirmed=False,
+    )
+    db.add(asset)
+    db.commit()
+    db.refresh(asset)
+
+    # Move file into asset dir
+    asset_dir = _asset_dir(asset.id)
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    final = asset_dir / f"{uuid.uuid4().hex}{ext}"
+    shutil.move(str(dest), str(final))
+    asset.model_path = str(final.relative_to(config.DATA_DIR)) if final.is_relative_to(config.DATA_DIR) else str(final)
+    # store as path relative to ASSET_DIR for serving; keep relative-to-DATA for consistency with config
+    asset.model_path = str(final.relative_to(config.ASSET_DIR)) if final.is_relative_to(config.ASSET_DIR) else str(final)
+    db.commit()
+    db.refresh(asset)
+    return _asset_out(asset)
+
+
+@router.get("/furniture/assets/{asset_id}/model")
+def serve_model(asset_id: int, db: Session = Depends(get_db)):
+    asset = db.get(FurnitureAsset, asset_id)
+    if asset is None or not asset.model_path:
+        raise ApiError(404, "model_not_found", f"No model file for furniture asset {asset_id}.")
+    path = (config.ASSET_DIR / asset.model_path).resolve()
+    # prevent path traversal
+    if not path.is_file() or config.ASSET_DIR.resolve() not in path.parents:
+        raise ApiError(404, "model_not_found", f"Model file for furniture asset {asset_id} is missing.")
+    ext = path.suffix.lower()
+    media = MODEL_MEDIA.get(ext, "application/octet-stream")
+    return FileResponse(path, media_type=media, filename=path.name)
 
 
 # ---- Assets ----
@@ -109,6 +229,8 @@ def update_asset(asset_id: int, body: FurnitureAssetUpdate, db: Session = Depend
         a.reconstruction_method = body.reconstruction_method
     if body.reconstruction_confidence is not None:
         a.reconstruction_confidence = body.reconstruction_confidence
+    if body.dimensions_confirmed is not None:
+        a.dimensions_confirmed = body.dimensions_confirmed
     if body.model_path is not None:
         a.model_path = body.model_path
     if body.materials is not None:
@@ -127,6 +249,8 @@ def delete_asset(asset_id: int, db: Session = Depends(get_db)):
         raise ApiError(404, "asset_not_found", f"Furniture asset {asset_id} does not exist.")
     db.delete(a)
     db.commit()
+    # clean up stored model files
+    shutil.rmtree(config.ASSET_DIR / str(asset_id), ignore_errors=True)
     return None
 
 

@@ -1,7 +1,44 @@
 """Furniture asset / instance / scene-configuration API tests."""
 from __future__ import annotations
 
-import pytest
+import io
+
+
+def test_model_import_and_serve(client):
+    # invalid extension
+    r = client.post("/api/furniture/assets/import", files={"file": ("x.txt", io.BytesIO(b"hi"), "text/plain")})
+    assert r.status_code == 415
+
+    # valid glb (minimal header)
+    glb = b"glTF" + b"\x00" * 20
+    r = client.post("/api/furniture/assets/import", files={"file": ("chair.glb", io.BytesIO(glb), "model/gltf-binary")}, data={"name": "Chair GLB", "category": "chair"})
+    assert r.status_code == 201, r.text
+    asset = r.json()
+    assert asset["name"] == "Chair GLB"
+    assert asset["model_path"]
+    aid = asset["id"]
+
+    # serve model
+    r = client.get(f"/api/furniture/assets/{aid}/model")
+    assert r.status_code == 200
+    assert r.content[:4] == b"glTF"
+
+    # invalid gltf external deps
+    bad = '{"asset":{"version":"2.0"},"buffers":[{"uri":"buf.bin"}]}'
+    r = client.post("/api/furniture/assets/import", files={"file": ("x.gltf", io.BytesIO(bad.encode()), "model/gltf+json")})
+    assert r.status_code == 422
+
+    # self-contained gltf accepted
+    good = '{"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAA"}]}'
+    r = client.post("/api/furniture/assets/import", files={"file": ("y.gltf", io.BytesIO(good.encode()), "application/json")})
+    assert r.status_code == 201
+    aid2 = r.json()["id"]
+
+    # delete cleans up
+    r = client.delete(f"/api/furniture/assets/{aid}")
+    assert r.status_code == 204
+    r = client.get(f"/api/furniture/assets/{aid}/model")
+    assert r.status_code == 404
 
 
 def test_asset_crud(client):

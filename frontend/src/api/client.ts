@@ -16,7 +16,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(BASE + path, init)
   } catch {
-    throw new ApiError(0, 'network', 'Cannot reach the Plan2Reality backend. Is it running on port 8000?')
+    throw new ApiError(0, 'network', 'Cannot reach the Bâtisse backend. Is it running on port 8000?')
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
@@ -63,6 +63,14 @@ export const api = {
   // Furniture assets
   listFurnitureAssets: () => request<FurnitureAsset[]>('/furniture/assets'),
   createFurnitureAsset: (body: Partial<FurnitureAsset>) => request<FurnitureAsset>('/furniture/assets', json('POST', body)),
+  importFurnitureAsset: (file: File, name?: string, category?: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (name) form.append('name', name)
+    if (category) form.append('category', category)
+    return request<FurnitureAsset>('/furniture/assets/import', { method: 'POST', body: form })
+  },
+  furnitureModelUrl: (id: number) => `${BASE}/furniture/assets/${id}/model`,
   getFurnitureAsset: (id: number) => request<FurnitureAsset>(`/furniture/assets/${id}`),
   updateFurnitureAsset: (id: number, body: Partial<FurnitureAsset>) => request<FurnitureAsset>(`/furniture/assets/${id}`, json('PATCH', body)),
   deleteFurnitureAsset: (id: number) => request<void>(`/furniture/assets/${id}`, { method: 'DELETE' }),

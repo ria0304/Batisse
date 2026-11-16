@@ -14,7 +14,12 @@
   --color-danger-soft: #f6dfda;
   --color-ok: #3d7a4f;
   --color-ok-soft: #e0efe4;
-  --color-gradient: linear-gradient(to right, #6BB1AD, #A7BCBD, #EDECEB, #E5A9A9, #E6748E);
+  --color-veranda: #6BB1AD;
+  --color-sky: #A7BCBD;
+  --color-lychee: #EDECEB;
+  --color-melon: #E5A9A9;
+  --color-cupid: #E6748E;
+  --color-gradient: linear-gradient(100deg, #6BB1AD 0%, #A7BCBD 25%, #EDECEB 50%, #E5A9A9 75%, #E6748E 100%);
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;

@@ -187,3 +187,77 @@ Follow the roadmap: Stage A (foundation) → Stage B (2D editor) → ... We bega
 - Scene configuration switching UI.
 - Geometry validation panel polish + re-run on edit.
 - Frontend test coverage for editor/viewer/pages.
+
+## Milestone 2: Reusable 3D Furniture Import, Placement & Scene Management
+
+### What was implemented
+
+**Phase 1 — Backend import, secure storage, serving**
+- `config.py`: added `ASSET_DIR = DATA_DIR / "assets"` and ensure_dirs creation.
+- `models.py`: added `dimensions_confirmed` boolean to `FurnitureAsset`.
+- `schemas.py`: added `dimensions_confirmed` to create/update/out; added `lighting`/`decor` categories.
+- `routers/furniture.py`: `POST /furniture/assets/import` (multipart, validates ext/size/GLB magic/self-contained GLTF, stores under `ASSET_DIR/{id}/`, creates asset with model_path), `GET /furniture/assets/{id}/model` (FileResponse with path-traversal guard), delete cleans up asset dir.
+- Tests: invalid ext, GLB import + serve, external-dep GLTF rejection, self-contained GLTF accept, delete cleanup.
+
+**Phase 2 — Frontend upload, preview, asset details**
+- `ModelPreview` component (R3F canvas, useGLTF, orbit, grid, dimension extraction callback).
+- `FurnitureLibraryPage`: import flow with file picker, progress, navigation to detail.
+- `FurnitureAssetDetailPage`: preview + metadata form, dimensions_confirmed checkbox, save/delete.
+- Route `/furniture/:id` added; client methods `importFurnitureAsset`, `furnitureModelUrl`.
+
+**Phase 3 — Furniture store, 3D placement, transforms, persistence**
+- `useFurnitureStore`: instances, assets, selectedInstanceId, sceneConfigs, currentSceneId, loading/saving/error, CRUD, persist, duplicate.
+- `FurnitureLayer`: renders GLB instances via useGLTF (cloned), TransformControls on selected, persists transform on drag-end.
+- `FurnitureControlsPanel`: transform mode buttons, snap toggle, add-to-scene (asset + room), selected instance properties, duplicate/delete.
+- `DollhouseViewer` renders FurnitureLayer inside Canvas; ScenePointer handles furniture click selection.
+- `ProjectWorkspacePage`: furniture tab, loads instances/scenes on project select, transform end persists.
+
+**Phase 4 — Scene configuration interface & switching**
+- Scene selector, save current arrangement as named scene, duplicate, delete, apply (snapshot-based: replaces current instances).
+- Unsaved-arrangement protection via confirm dialog before replace.
+
+**Phase 5 — 2D footprints & spatial validation**
+- PlanEditor renders rotated rectangular furniture footprints, selectable.
+- `utils/furnitureValidation.ts`: overlap, outside-room, wall intersection, door blocking, estimated-dimensions warnings.
+- ValidationPanel merges furniture issues; clicking a numeric ref selects the furniture instance.
+
+**Phase 6 — UI polish, tests, DEVLOG**
+- Frontend test: furnitureValidation overlap case.
+- Backend: 48 passed, 1 skipped.
+- Frontend: typecheck clean, 8 tests passed, build success.
+
+### Files created
+- `frontend/src/store/useFurnitureStore.ts`
+- `frontend/src/three/FurnitureLayer.tsx`
+- `frontend/src/components/furniture/ModelPreview.tsx`
+- `frontend/src/components/furniture/FurnitureControlsPanel.tsx`
+- `frontend/src/pages/FurnitureAssetDetailPage.tsx`
+- `frontend/src/utils/furnitureValidation.ts`
+- `frontend/src/__tests__/furnitureValidation.test.ts`
+
+### Files modified
+- `backend/app/config.py`, `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/routers/furniture.py`
+- `backend/tests/test_furniture.py`
+- `frontend/src/api/types.ts`, `frontend/src/api/client.ts`
+- `frontend/src/App.tsx`
+- `frontend/src/three/DollhouseViewer.tsx`, `frontend/src/components/geometry/PlanEditor.tsx`, `frontend/src/components/geometry/ValidationPanel.tsx`
+- `frontend/src/pages/ProjectWorkspacePage.tsx`, `frontend/src/pages/FurnitureLibraryPage.tsx`
+
+### Tests executed & results
+- Backend: `pytest` -> **48 passed, 1 skipped**.
+- Frontend: `tsc --noEmit` clean; `vitest run` -> **8 passed**; `npm run build` success.
+
+### Known limitations
+- Thumbnails are category placeholders; live preview only on detail page.
+- Scene switching replaces instances (new IDs) rather than preserving IDs.
+- Transform snap checkbox is UI-only (not yet applied to TransformControls).
+- No multi-file .gltf companion bundle support (external-dep .gltf rejected).
+- No automated browser/E2E tests; manual verification required.
+- Furniture 2D footprint rotation uses yaw only (pitch/roll ignored, as expected for floor placement).
+
+### Recommended next milestone
+- Apply grid snap to TransformControls; add thumbnail capture.
+- Multi-file GLTF bundle support.
+- Furniture material override UI.
+- E2E/browser tests.
+- Performance: instancing/cloning optimization for many assets.

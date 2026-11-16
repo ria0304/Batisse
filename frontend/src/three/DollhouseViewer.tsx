@@ -11,14 +11,17 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, ContactShadows, Grid } from '@react-three/drei'
 import * as THREE from 'three'
 import { BuildingModel } from './BuildingModel'
+import { FurnitureLayer } from './FurnitureLayer'
 import type { FloorPlanGeometry } from '../api/types'
 import { useGeometryEditor, type EditorState } from '../store/useGeometryEditor'
+import { useFurnitureStore } from '../store/useFurnitureStore'
 
 type Selection = EditorState['selectedElement']
 
 function ScenePointer() {
   const { camera, scene, raycaster, gl } = useThree()
   const { setSelection } = useGeometryEditor()
+  const selectFurniture = useFurnitureStore((s) => s.selectInstance)
 
   useEffect(() => {
     const canvas = gl.domElement
@@ -31,19 +34,24 @@ function ScenePointer() {
       const intersects = raycaster.intersectObjects(scene.children, true)
 
       for (const hit of intersects) {
-        const mesh = hit.object as THREE.Mesh & { userData?: { type?: string; id?: string } }
+        const mesh = hit.object as THREE.Mesh & { userData?: { type?: string; id?: string | number } }
         const { type, id } = mesh.userData ?? {}
+        if (type === 'furniture') {
+          selectFurniture(Number(id))
+          return
+        }
         if (type === 'room' || type === 'wall' || type === 'opening') {
           setSelection({ type, id: id as string } as Selection)
           return
         }
       }
       setSelection(null)
+      selectFurniture(null)
     }
 
     canvas.addEventListener('pointerdown', handler)
     return () => canvas.removeEventListener('pointerdown', handler)
-  }, [camera, scene, raycaster, gl, setSelection])
+  }, [camera, scene, raycaster, gl, setSelection, selectFurniture])
 
   return null
 }
@@ -71,7 +79,17 @@ function CameraPresetButton({
   )
 }
 
-export function DollhouseViewer({ geometry }: { geometry: FloorPlanGeometry }) {
+export function DollhouseViewer({
+  geometry,
+  furnitureTransformMode = 'translate',
+  onFurnitureTransformEnd,
+  showFurniture = true,
+}: {
+  geometry: FloorPlanGeometry
+  furnitureTransformMode?: 'translate' | 'rotate' | 'scale'
+  onFurnitureTransformEnd?: (id: number, obj: THREE.Object3D) => void
+  showFurniture?: boolean
+}) {
   const [showWalls, setShowWalls] = useState(true)
   const [showFloors, setShowFloors] = useState(true)
   const [showRoof, setShowRoof] = useState(false)
@@ -134,6 +152,7 @@ export function DollhouseViewer({ geometry }: { geometry: FloorPlanGeometry }) {
         />
         <ScenePointer />
         <BuildingModel geometry={geometry} selectedElement={selectedElement} showWalls={showWalls} showFloors={showFloors} />
+        {showFurniture && <FurnitureLayer transformMode={furnitureTransformMode} onTransformEnd={onFurnitureTransformEnd ?? (() => {})} />}
         <Grid args={[40, 40]} cellColor={0xdcd9cf} sectionColor={0xdcd9cf} />
       </Canvas>
     </div>

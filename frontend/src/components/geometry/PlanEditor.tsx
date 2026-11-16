@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/useAppStore'
 import { useGeometryEditor } from '../../store/useGeometryEditor'
+import { useFurnitureStore } from '../../store/useFurnitureStore'
 import { useProjects } from '../../hooks/useProjects'
 import type {
   FloorPlanGeometry, Wall, Room, Opening, Floor, Pt, RoomType,
@@ -71,6 +72,11 @@ function PlanEditorInner({ projectId }: { projectId: number }) {
   } = useGeometryEditor()
 
   const floor: Floor = geometry!.floors[0]
+
+  const furnitureInstances = useFurnitureStore((s) => s.instances)
+  const furnitureAssets = useFurnitureStore((s) => s.assets)
+  const selectFurniture = useFurnitureStore((s) => s.selectInstance)
+  const selectedFurnitureId = useFurnitureStore((s) => s.selectedInstanceId)
 
   const [tool, setTool] = useState<Tool>('select')
   const [viewTransform, setViewTransform] = useState<{ sx: number; sy: number; tx: number; ty: number }>({
@@ -392,7 +398,45 @@ function PlanEditorInner({ projectId }: { projectId: number }) {
             />
           ))}
 
-          {/* Draw wall preview */}
+                     {/* Furniture footprints */}
+           {furnitureInstances.map((inst) => {
+             const asset = furnitureAssets.get(inst.asset_id)
+             if (!asset) return null
+             const w = asset.width * inst.scale_x
+             const d = asset.depth * inst.scale_z
+             const cx = inst.pos_x
+             const cy = inst.pos_z
+             const yaw = inst.rot_y
+             const cos = Math.cos(yaw)
+             const sin = Math.sin(yaw)
+             const corners: Pt[] = [
+               [-w / 2, -d / 2],
+               [w / 2, -d / 2],
+               [w / 2, d / 2],
+               [-w / 2, d / 2],
+             ].map(([x, z]) => {
+               const rx = x * cos - z * sin
+               const rz = x * sin + z * cos
+               return [cx + rx, cy + rz] as Pt
+             })
+             const screen = corners.map(toScreen)
+             const isSelected = selectedFurnitureId === inst.id
+             return (
+               <g key={`furn-${inst.id}`} className="cursor-pointer" onMouseDown={(e) => { e.stopPropagation(); selectFurniture(inst.id) }}>
+                 <polygon
+                   points={screen.map((p) => p.join(',')).join(' ')}
+                   fill={isSelected ? '#e2ecf1' : '#f0f0ea'}
+                   stroke={isSelected ? '#2c5f7c' : '#a33a2c'}
+                   stroke-width={isSelected ? 2 : 1}
+                   fill-opacity={0.5}
+                   pointerEvents="filled"
+                 />
+                 <text x={toScreen([cx, cy])[0]} y={toScreen([cx, cy])[1]} text-anchor="middle" font-size="8" fill="#1c1c1a" pointerEvents="none">
+                   {asset.name}
+                 </text>
+               </g>
+             )
+           })}
           {tool === 'draw-wall' && drawStart && drawCurrent && (
             <g pointerEvents="none">
               <line
