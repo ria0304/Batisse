@@ -202,3 +202,5 @@ export interface SceneConfiguration {
   created_at: string
   updated_at: string
 }
+
+export type LengthUnit = 'm' | 'cm' | 'mm' | 'ft' | 'in'

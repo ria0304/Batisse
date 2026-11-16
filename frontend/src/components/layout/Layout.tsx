@@ -25,6 +25,12 @@ export default function Layout() {
           >
             Dashboard
           </a>
+          <a
+            href="/furniture"
+            className="flex items-center gap-3 px-3 py-2 rounded-sm text-sm text-muted hover:text-ink"
+          >
+            Furniture Library
+          </a>
           {currentProject && (
             <a
               href={`/projects/${currentProject.id}`}

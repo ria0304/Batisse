@@ -1,5 +1,6 @@
 import type {
   FloorPlanGeometry, GeometryResponse, LengthUnit, ProcessingReport, ProcessResponse, Project, UploadInfo, ScaleSource,
+  FurnitureAsset, FurnitureInstance, SceneConfiguration,
 } from './types'
 
 const BASE = '/api'
