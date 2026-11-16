@@ -134,7 +134,7 @@ export default function FurnitureLibraryPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((asset) => (
-            <Card key={asset.id}>
+            <Card key={asset.id} className="hover:border-accent/30 transition-colors">
               <CardHeader>
                 <CardTitle className="text-base">{asset.name}</CardTitle>
               </CardHeader>

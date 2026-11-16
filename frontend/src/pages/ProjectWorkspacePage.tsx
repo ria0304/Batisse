@@ -151,11 +151,11 @@ export default function ProjectWorkspacePage() {
             <button
               key={item.key}
               onClick={() => setActiveTab(item.key as Tab)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`flex items-center gap-1.5 rounded-sm border ${
                 activeTab === item.key
-                  ? 'brand-gradient-bg text-white'
-                  : 'text-ink hover:bg-accent-soft/60'
-              }`}
+                  ? 'border-accent bg-accent text-white'
+                  : 'border-line text-ink hover:bg-accent-soft/60'
+              } px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap`}
             >
               <span className="text-sm leading-none">{item.icon}</span>
               <span>{item.label}</span>

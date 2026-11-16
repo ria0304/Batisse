@@ -92,7 +92,7 @@ export default function DashboardPage() {
         </div>
       </form>
 
-      <div className="rounded-sm border border-line bg-card">
+      <div className="rounded-sm border border-line bg-card shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Your projects</CardTitle>
         </CardHeader>
@@ -108,7 +108,7 @@ export default function DashboardPage() {
               {projects.map((project) => (
                 <div
                   key={project.id}
-                  className="flex items-center justify-between px-5 py-4 hover:bg-accent-soft/50 transition-colors cursor-pointer"
+                  className="flex items-center justify-between px-5 py-4 rounded-sm hover:bg-accent-soft/50 transition-colors cursor-pointer"
                   onClick={() => navigate(`/projects/${project.id}`)}
                 >
                   <div>

@@ -15,7 +15,7 @@ export function Badge({ variant = 'default', className = '', children }: BadgePr
   return (
     <span
       className={[
-        'inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium border',
+        'inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium transition-colors',
         variants[variant],
         className,
       ].filter(Boolean).join(' ')}

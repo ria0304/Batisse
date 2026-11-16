@@ -2,12 +2,20 @@ import type { HTMLAttributes } from 'react'
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padded?: boolean
+  bordered?: boolean
 }
 
-export function Card({ className = '', padded = true, children, ...props }: CardProps) {
+export function Card({ className = '', padded = true, bordered = true, children, ...props }: CardProps) {
   return (
     <div
-      className={['rounded-sm border border-line bg-card shadow-sm', padded && 'p-4', className].filter(Boolean).join(' ')}
+      className={[
+        'rounded-sm',
+        bordered && 'border border-line',
+        'bg-card',
+        padded && 'p-4',
+        'shadow-sm',
+        className,
+      ].filter(Boolean).join(' ')}
       {...props}
     >
       {children}
