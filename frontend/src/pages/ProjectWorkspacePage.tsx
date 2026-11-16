@@ -138,54 +138,54 @@ export default function ProjectWorkspacePage() {
         </div>
       </header>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+        <nav className="flex items-center gap-1 px-3 py-2 border-b border-line bg-card/60 overflow-x-auto">
+          {[
+            { key: 'plan', label: 'Plan', icon: '📐' },
+            { key: 'processing', label: 'Processing', icon: '⚙️' },
+            { key: 'scale', label: 'Scale', icon: '📏' },
+            { key: 'geometry', label: 'Geometry', icon: '🏛️' },
+            { key: 'validation', label: 'Validation', icon: '✅' },
+            { key: 'furniture', label: 'Furniture', icon: '🛋️' },
+            { key: 'viewer', label: '3D', icon: '🏠' },
+          ].map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setActiveTab(item.key as Tab)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors whitespace-nowrap ${
+                activeTab === item.key
+                  ? 'brand-gradient-bg text-white'
+                  : 'text-ink hover:bg-accent-soft/60'
+              }`}
+            >
+              <span className="text-sm leading-none">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
 
-      <div className="flex-1 overflow-hidden flex">
-        <aside className="flex-shrink-0 w-80 border-r border-line bg-card p-6 overflow-y-auto">
-          <nav className="space-y-1 mb-6">
-            {[
-              { key: 'plan', label: 'Plan', icon: '📐' },
-              { key: 'processing', label: 'Processing', icon: '⚙️' },
-              { key: 'scale', label: 'Scale', icon: '📏' },
-              { key: 'geometry', label: 'Geometry', icon: '🏛️' },
-              { key: 'validation', label: 'Validation', icon: '✅' },
-              { key: 'furniture', label: 'Furniture', icon: '🛋️' },
-              { key: 'viewer', label: '3D Dollhouse', icon: '🏠' },
-            ].map((item) => (
-              <button
-                key={item.key}
-                onClick={() => setActiveTab(item.key as Tab)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-sm text-sm transition-colors ${
-                  activeTab === item.key
-                    ? 'brand-gradient-bg text-white'
-                    : 'text-ink hover:bg-accent-soft/50'
-                }`}
-              >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
+        {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-          {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} />}
-          {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
-          {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
-          {activeTab === 'geometry' && <div className="text-xs text-muted italic">Use the main canvas to edit.</div>}
-          {activeTab === 'validation' && <ValidationPanel geometry={geometry} furnitureIssues={furnitureIssues} onSelectIssue={handleSelectIssue} onSelectFurniture={furniture.selectInstance} />}
-          {activeTab === 'furniture' && <FurnitureControlsPanel projectId={id} geometry={geometry} transformMode={transformMode} setTransformMode={setTransformMode} snap={snap} setSnap={setSnap} />}
-          {activeTab === 'viewer' && <ViewerPanel geometry={geometry} />}
-        </aside>
+        <div className="flex-1 overflow-hidden flex">
+          <aside className="flex-shrink-0 w-72 border-r border-line bg-card p-4 overflow-y-auto">
+            {activeTab === 'plan' && <UploadPanel uploadPlan={handleUpload} uploads={uploads} deleteUpload={deleteUpload} />}
+            {activeTab === 'processing' && <ProcessingPanel report={report} process={handleProcess} processing={processing} uploads={uploads} />}
+            {activeTab === 'scale' && <ScalePanel geometry={geometry} id={id} setScaleReference={setScaleReference} acceptScale={acceptScale} />}
+            {activeTab === 'geometry' && <div className="text-xs text-muted italic">Use the main canvas to edit.</div>}
+            {activeTab === 'validation' && <ValidationPanel geometry={geometry} furnitureIssues={furnitureIssues} onSelectIssue={handleSelectIssue} onSelectFurniture={furniture.selectInstance} />}
+            {activeTab === 'furniture' && <FurnitureControlsPanel projectId={id} geometry={geometry} transformMode={transformMode} setTransformMode={setTransformMode} snap={snap} setSnap={setSnap} />}
+            {activeTab === 'viewer' && <div className="text-xs text-muted italic">3D view below.</div>}
+          </aside>
 
-        <main className="flex-1 bg-paper p-8 overflow-y-auto">
-          {activeTab === 'plan' && <PlanView uploads={uploads} previewUrl={previewUrl} />}
-          {activeTab === 'processing' && <ReportView report={report} />}
-          {activeTab === 'scale' && <ScaleView geometry={geometry} />}
-          {activeTab === 'geometry' && <PlanEditor projectId={id} />}
-          {activeTab === 'validation' && <ValidationView geometry={geometry} />}
-{activeTab === 'furniture' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
-{activeTab === 'viewer' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
-        </main>
-      </div>
+          <main className="flex-1 bg-paper p-4 overflow-y-auto">
+            {activeTab === 'plan' && <PlanView uploads={uploads} previewUrl={previewUrl} />}
+            {activeTab === 'processing' && <ReportView report={report} />}
+            {activeTab === 'scale' && <ScaleView geometry={geometry} />}
+            {activeTab === 'geometry' && <PlanEditor projectId={id} />}
+            {activeTab === 'validation' && <ValidationView geometry={geometry} />}
+            {activeTab === 'furniture' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
+            {activeTab === 'viewer' && <DollhouseView geometry={geometry} transformMode={transformMode} onTransformEnd={handleFurnitureTransformEnd} />}
+          </main>
+        </div>
     </div>
   )
 }
@@ -537,10 +537,6 @@ function DollhouseView({
       />
     </div>
   )
-}
-
-function ViewerPanel({ geometry }: { geometry: FloorPlanGeometry | null }) {
-  return <DollhouseView geometry={geometry} transformMode="translate" onTransformEnd={() => {}} />
 }
 
 function parsePair(s: string): [number, number] {
